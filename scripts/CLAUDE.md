@@ -9,7 +9,7 @@ After making code changes, always run:
 make agent-check   # fix-unused-imports, format, lint, pyright, mypy, shared-ref checks
 ```
 
-In this public repository an agent does not run the full test suite locally: it pushes, opens the pull request as a draft, and relies on the CI run on that draft, whose green `Unit tests` job is the validation. Locally, run only the tests you are iterating on, for example `make tp TEST=test_function_name` or `.venv/bin/pytest tests/test_file.py`. See [Developing mthds-plugins](../docs/development.md#tests).
+In this public repository an agent does not run the full test suite locally: it pushes, opens the pull request as a draft, and relies on the CI run on that draft, whose green `Unit tests` job is the validation; once CI is green on the last head it marks the pull request ready (`gh pr ready`) before landing. Locally, run only the tests you are iterating on, for example `make tp TEST=test_function_name` or `.venv/bin/pytest tests/test_file.py`. See [Developing mthds-plugins](../docs/development.md#tests).
 
 ### Other Useful Targets
 

@@ -76,7 +76,7 @@ make gen-skill-docs  # Build default target (prod); use TARGET=dev for others
 
 ### Tests
 
-In this public repository an agent does not run the full test suite locally (`make test`, `make agent-test`). It runs `make agent-check` before every push and only the tests it is iterating on (`make tp TEST=<name>`), then pushes, opens the pull request as a draft and relies on the CI run on that draft, whose green `Unit tests` job is the validation, for a release too. Details in `docs/development.md`.
+In this public repository an agent does not run the full test suite locally (`make test`, `make agent-test`). It runs `make agent-check` before every push and only the tests it is iterating on (`make tp TEST=<name>`), then pushes, opens the pull request as a draft and relies on the CI run on that draft, whose green `Unit tests` job is the validation; once CI is green on the last head it marks the pull request ready (`gh pr ready`) before landing. A release pull request is gated the same way: its green CI replaces a local full run. Details in `docs/development.md`.
 
 ### Editing workflow
 
