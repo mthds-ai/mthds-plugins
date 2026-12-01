@@ -139,8 +139,8 @@ tp: install ## Run tests with prints (TEST=name to filter)
 		$(VENV_PYTEST) tests/ -s -v; \
 	fi
 
-gha-tests: install ## Run tests for GitHub Actions (exit on first failure, quiet)
-	@$(VENV_PYTEST) --exitfirst --quiet
+gha-tests: install ## Run tests for GitHub Actions (quiet, every failure reported)
+	@$(VENV_PYTEST) --quiet
 
 agent-test: install ## Run unit tests quietly (output only on failure)
 	@echo "• Running unit tests..."

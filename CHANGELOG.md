@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **The tests run once per pull request, in CI**: the `Validate skills` job of `checks.yml` runs `make check` only, where it also ran `make test`, the same suite the `Unit tests` job of `tests.yml` runs with `make gha-tests`, which now reports every failing test instead of stopping at the first (`--exitfirst` is gone). The release skill no longer runs `make agent-test` on the laptop: the release pull request's green CI is its test gate, and the repository's agent instructions and `docs/development.md` say that in this public repository an agent runs `make agent-check` and focused tests locally and leaves the full suite to the CI on its draft pull request. No published plugin content changes.
 - **The development Python is pinned in `.python-version`**: the tooling's environment, the `make` targets and both CI workflows run on the Python that `.python-version` names, 3.13, where the Makefile let uv build `.venv` on the newest interpreter on the machine and the unit-test workflow installed 3.12, below the tooling's own `requires-python`; `PYTHON_VERSION=<version> make install` builds the environment on another version. No published plugin content changes.
 
 ### Fixed
