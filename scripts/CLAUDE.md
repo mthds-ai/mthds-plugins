@@ -7,15 +7,16 @@
 After making code changes, always run:
 ```bash
 make agent-check   # fix-unused-imports, format, lint, pyright, mypy, shared-ref checks
-make agent-test    # Silent on success, full output on failure
 ```
+
+In this public repository an agent does not run the full test suite locally: it pushes, opens the pull request as a draft, and relies on the CI run on that draft, whose green `Unit tests` job is the validation. Locally, run only the tests you are iterating on, for example `make tp TEST=test_function_name` or `.venv/bin/pytest tests/test_file.py`. See [Developing mthds-plugins](../docs/development.md#tests).
 
 ### Other Useful Targets
 
 - `make install` — Create venv + install all deps (uses uv)
 - `make li` — Lock + install
 - `make check` — Aggregate shared, Claude, and Codex validation
-- `make tp` — Run tests with prints (`make tp TEST=test_function_name` to filter)
+- `make tp TEST=test_function_name` — Run the matching tests with prints (a focused run)
 - `make fui` — Fix unused imports only
 - `make cleanderived` — Remove caches/compiled files (useful when linters get confused)
 - `make reinstall` / `make ri` — Clean env and reinstall from scratch

@@ -70,9 +70,13 @@ make check-shared    # Shared repo checks + freshness + lint/type checks
 make check-claude    # Claude marketplace checks
 make check-codex     # Codex packaging checks
 make check           # Run all of the above
-make test            # Run unit tests
+make test            # Run unit tests (the full suite: CI runs it, see Tests below)
 make gen-skill-docs  # Build default target (prod); use TARGET=dev for others
 ```
+
+### Tests
+
+In this public repository an agent does not run the full test suite locally (`make test`, `make agent-test`). It runs `make agent-check` before every push and only the tests it is iterating on (`make tp TEST=<name>`), then pushes, opens the pull request as a draft and relies on the CI run on that draft, whose green `Unit tests` job is the validation, for a release too. Details in `docs/development.md`.
 
 ### Editing workflow
 
