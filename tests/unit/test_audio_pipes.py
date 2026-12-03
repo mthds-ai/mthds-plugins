@@ -23,6 +23,7 @@ class TestAudioPipes:
         assert 'type        = "PipeTranscribe"' in body
         assert 'type            = "PipeSpeechGen"' in body
         assert "`speakers = true` requires a `Transcript` output" in body
+        assert '# output_filename = "{{ meeting_title }} - summary"' in body
 
     def test_reference_teaches_the_natives(self, target: str) -> None:
         body = _read(target, "shared/mthds-reference.md")

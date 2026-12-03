@@ -749,7 +749,7 @@ model           = "$<preset>"                # always set: mthds-agent models --
 # voice         = "en-US-AvaNeural"          # optional: one of the model's voices, overriding the preset's
 # speed         = 0.9                        # optional, from 0.5 to 2; 1 is the voice's normal pace
 # output_format = "mp3"                      # optional: mp3, wav or ogg_opus
-# output_filename = "{{ meeting_title }} - summary"  # optional: the produced file's name
+# output_filename = "{% raw %}{{ meeting_title }}{% endraw %} - summary"  # optional: the produced file's name
 ```
 
 **Required:** `text`, the words to speak, as a template over the inputs with the same `$` and `@` shorthands as a prompt. It is spoken as rendered: its variables render as plain text with no tags, and no markup in it is interpreted. Every declared input is read by `text` or by `output_filename`, and an optional input is read through a guarded `@?note`.

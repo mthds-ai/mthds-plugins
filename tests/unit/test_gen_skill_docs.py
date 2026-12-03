@@ -142,6 +142,16 @@ class TestRenderTemplates:
         with pytest.raises(SystemExit, match="syntax error"):
             render_templates(templates_dir, tmp_path, DEFAULT_VARS)
 
+    def test_undefined_variable_raises(self, tmp_path: Path) -> None:
+        """A variable no target defines fails the build instead of rendering as an empty string."""
+        templates_dir = tmp_path / "templates"
+        skill_dir = templates_dir / "skills" / "mthds-test"
+        skill_dir.mkdir(parents=True)
+        _create_required_templates(templates_dir)
+        (skill_dir / "SKILL.md.j2").write_text('output_filename = "{{ meeting_title }} - summary"\n')
+        with pytest.raises(SystemExit, match="undefined variable"):
+            render_templates(templates_dir, tmp_path, DEFAULT_VARS)
+
     def test_missing_templates_dir_raises(self, tmp_path: Path) -> None:
         """Non-existent templates directory raises a clear error."""
         missing_dir = tmp_path / "templates"

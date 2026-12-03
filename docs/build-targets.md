@@ -88,6 +88,8 @@ Variables are resolved in this order (last wins):
 
 All variables are available in all `.j2` templates as `{{ variable_name }}`.
 
+A variable that no target defines fails the build with `undefined variable`, rather than rendering as an empty string. So a template that shows Jinja syntax to the reader, such as a method's `{{ meeting_title }}` in an MTHDS example, wraps it in `{% raw %}…{% endraw %}`.
+
 ## Output directories
 
 Each target specifies a `source` directory where its output is written. Both targets produce a complete plugin directory:
