@@ -263,7 +263,7 @@ Fill each field according to its type and description.
 
 ### Generate File Inputs
 
-When inputs require actual files (Image, Document, Audio), use the appropriate generation method. See [Image Generation](#image-generation) and [Document Generation](#document-generation) below.
+When inputs require actual files (Image, Document), use the appropriate generation method. See [Image Generation](#image-generation) and [Document Generation](#document-generation) below. An `Audio` input has no local generation method: ask the user for a recording, or speak a test script with a method that has a `PipeSpeechGen` step, as the `native.Audio` row above says.
 
 ### Assemble and Save
 
@@ -303,7 +303,8 @@ Collect all files the user has provided (explicit paths, folders, or files menti
 | `.webm` | WebM audio, as browsers record it | `native.Audio` (mime: `audio/webm`) |
 | `.mka` | Matroska audio | `native.Audio` (mime: `audio/x-matroska`) |
 | `.wma` | Windows Media audio | `native.Audio` (mime: `audio/x-ms-wma`) |
-| `.3gp`, `.3g2` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`, `audio/3gpp2`) |
+| `.3gp` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`) |
+| `.3g2` | 3GPP2 audio, as older phones record it | `native.Audio` (mime: `audio/3gpp2`) |
 | `.amr` | AMR voice recording | `native.Audio` (mime: `audio/amr`) |
 | `.txt` | Plain text | `native.Text` (read file content) |
 | `.md` | Markdown text | `native.Text` (read file content) |
@@ -311,6 +312,8 @@ Collect all files the user has provided (explicit paths, folders, or files menti
 | `.csv` | CSV data | `native.Text` (read as text) or `native.JSON` (parse to objects) |
 | `.html`, `.htm` | HTML | `native.Html` |
 | `http://...`, `https://...` | Web page URL | `native.Document` (mime: `text/html`) |
+
+**A URL takes the concept of the input it fills, not the shape of its address.** The extension rows apply to a URL whose path ends in one of those extensions, and the web page row applies only to a URL that is a web page and fills a `Document` input. A URL the user gives for an `Image` or `Audio` input, or for a concept that refines one, such as an extensionless media endpoint or a signed recording link, keeps that concept: take its `mime_type` from its extension, from what the user says or from the server's `Content-Type`, and leave `mime_type` out when none of them tells you. Never turn such a URL into a `native.Document` with `text/html`: an `Audio` input refuses a `Document`.
 
 ### Step B: Expand Folders
 

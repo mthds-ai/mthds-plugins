@@ -62,8 +62,12 @@ class TestAudioPipes:
             "| `.m4a` | MPEG-4 audio, as phones record it | `native.Audio` (mime: `audio/mp4`) |",
             "| `.ogg`, `.oga`, `.opus` | Ogg audio (Vorbis or Opus) | `native.Audio` (mime: `audio/ogg`) |",
             "| `.flac` | FLAC audio | `native.Audio` (mime: `audio/flac`) |",
+            "| `.3gp` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`) |",
+            "| `.3g2` | 3GPP2 audio, as older phones record it | `native.Audio` (mime: `audio/3gpp2`) |",
         ):
             assert row in body
         assert "| `native.Audio` | `url`, `mime_type?`, `title?`, `duration_seconds?` |" in body
         assert '"concept": "native.Audio"' in body
         assert "\n### Audio\n" in body
+        assert "**A URL takes the concept of the input it fills, not the shape of its address.**" in body
+        assert "An `Audio` input has no local generation method" in body
