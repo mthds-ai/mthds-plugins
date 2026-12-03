@@ -238,6 +238,7 @@ Parse the schema to identify what types of synthetic data are needed:
 | `native.Time` | `time` | Generate an ISO 8601 time of day; never use seconds-since-midnight numbers |
 | `native.Image` | `url`, `caption?`, `mime_type?` | Use `synthesize_image` pipeline |
 | `native.Document` | `url`, `mime_type?` | Use document generation skills or Python |
+| `native.Audio` | `url`, `mime_type?`, `title?`, `duration_seconds?` | Ask the user for a recording; a spoken test script can come from a method with a `PipeSpeechGen` step |
 | `native.Page` | `text_and_images`, `page_view?` | Composite: text + optional images |
 | `native.TextAndImages` | `text?`, `images?` | Composite: text + image list |
 | `native.JSON` | `json_obj` | Generate structured JSON matching context |
@@ -262,7 +263,7 @@ Fill each field according to its type and description.
 
 ### Generate File Inputs
 
-When inputs require actual files (Image, Document), use the appropriate generation method. See [Image Generation](#image-generation) and [Document Generation](#document-generation) below.
+When inputs require actual files (Image, Document, Audio), use the appropriate generation method. See [Image Generation](#image-generation) and [Document Generation](#document-generation) below.
 
 ### Assemble and Save
 
@@ -291,6 +292,19 @@ Collect all files the user has provided (explicit paths, folders, or files menti
 | `.svg` | SVG image | `native.Image` (mime: `image/svg+xml`) |
 | `.tiff`, `.tif` | TIFF image | `native.Image` (mime: `image/tiff`) |
 | `.bmp` | BMP image | `native.Image` (mime: `image/bmp`) |
+| `.mp3` | MP3 audio | `native.Audio` (mime: `audio/mpeg`) |
+| `.wav` | WAV audio | `native.Audio` (mime: `audio/wav`) |
+| `.m4a` | MPEG-4 audio, as phones record it | `native.Audio` (mime: `audio/mp4`) |
+| `.ogg`, `.oga`, `.opus` | Ogg audio (Vorbis or Opus) | `native.Audio` (mime: `audio/ogg`) |
+| `.flac` | FLAC audio | `native.Audio` (mime: `audio/flac`) |
+| `.aac` | AAC audio | `native.Audio` (mime: `audio/aac`) |
+| `.aiff`, `.aif` | AIFF audio | `native.Audio` (mime: `audio/aiff`) |
+| `.caf` | Core Audio file | `native.Audio` (mime: `audio/x-caf`) |
+| `.webm` | WebM audio, as browsers record it | `native.Audio` (mime: `audio/webm`) |
+| `.mka` | Matroska audio | `native.Audio` (mime: `audio/x-matroska`) |
+| `.wma` | Windows Media audio | `native.Audio` (mime: `audio/x-ms-wma`) |
+| `.3gp`, `.3g2` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`, `audio/3gpp2`) |
+| `.amr` | AMR voice recording | `native.Audio` (mime: `audio/amr`) |
 | `.txt` | Plain text | `native.Text` (read file content) |
 | `.md` | Markdown text | `native.Text` (read file content) |
 | `.json` | JSON data | `native.JSON` or custom structured concept |
@@ -366,6 +380,19 @@ For each matched file, construct the proper content object:
   }
 }
 ```
+
+**Audio input:**
+```json
+{
+  "concept": "native.Audio",
+  "content": {
+    "url": "inputs/interview.m4a",
+    "mime_type": "audio/mp4"
+  }
+}
+```
+
+An `Audio` is never a `Document`: map a recording to an input whose concept is `Audio` or refines it. Which formats and lengths a recording may have depends on the transcription model the method names, which refuses a file it cannot read before the call; set `duration_seconds` only when the length is known, never a guess.
 
 **Text input** (from `.txt` or `.md` file — read the file content):
 ```json
@@ -887,6 +914,16 @@ A dry run executes on this machine: where runs execute on the hosted Pipelex API
 {
   "url": "inputs/document.pdf",
   "mime_type": "application/pdf"
+}
+```
+
+### Audio
+```json
+{
+  "url": "inputs/recording.mp3",
+  "mime_type": "audio/mpeg",
+  "title": "Optional title",
+  "duration_seconds": 754.2
 }
 ```
 

@@ -52,3 +52,17 @@ class TestAudioPipes:
             assert "PipeSpeechGen" in body
             assert "mthds-reference.md#pipetranscribe--turn-a-recording-into-text" in body
             assert "mthds-reference.md#pipespeechgen--speak-a-text" in body
+
+    def test_inputs_skill_maps_recordings_to_audio(self, target: str) -> None:
+        body = _read(target, "mthds-inputs/SKILL.md")
+        for row in (
+            "| `.mp3` | MP3 audio | `native.Audio` (mime: `audio/mpeg`) |",
+            "| `.wav` | WAV audio | `native.Audio` (mime: `audio/wav`) |",
+            "| `.m4a` | MPEG-4 audio, as phones record it | `native.Audio` (mime: `audio/mp4`) |",
+            "| `.ogg`, `.oga`, `.opus` | Ogg audio (Vorbis or Opus) | `native.Audio` (mime: `audio/ogg`) |",
+            "| `.flac` | FLAC audio | `native.Audio` (mime: `audio/flac`) |",
+        ):
+            assert row in body
+        assert "| `native.Audio` | `url`, `mime_type?`, `title?`, `duration_seconds?` |" in body
+        assert '"concept": "native.Audio"' in body
+        assert "\n### Audio\n" in body
