@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Audio in and out of a method**: the MTHDS language reference teaches the standard's two audio operators, `PipeTranscribe`, which turns one `Audio` into a `Transcript` or a plain `Text` with its `language`, `vocabulary` and `speakers` fields, and `PipeSpeechGen`, which speaks a `text` template into an `Audio` with its `voice`, `speed`, `output_format` and `output_filename` fields, along with the natives `Audio`, `Transcript` and `TranscriptSegment` and the `transcription` and `speech_gen` model categories of `mthds-agent models --type`, which need an `mthds-agent` that knows them. It says that both pipes always name their model, that no prompt or template reads an `Audio`, so a recording is transcribed first, that a list is mapped with a `PipeBatch`, and which model capabilities are refused before any inference is paid for. The native content types reference gives the natives' fields, `mthds-design` and `mthds-edit` say how a method takes a recording and speaks a result, and `mthds-explain`, `mthds-run` and the stepwise reference list both pipes among the operators.
+
 ### Changed
 
 - **The tests run once per pull request, in CI**: the `Validate skills` job of `checks.yml` runs `make check` only, where it also ran `make test`, the same suite the `Unit tests` job of `tests.yml` runs with `make gha-tests`, which now reports every failing test instead of stopping at the first (`--exitfirst` is gone). The release skill no longer runs `make agent-test` on the laptop: the release pull request's green CI is its test gate, and the repository's agent instructions and `docs/development.md` say that in this public repository an agent runs `make agent-check` and focused tests locally and leaves the full suite to the CI on its draft pull request. No published plugin content changes.

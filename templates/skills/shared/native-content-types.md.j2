@@ -24,6 +24,9 @@ Each native concept maps to a content class with specific attributes. Understand
 | `Page` | PageContent | `text_and_images` (TextAndImagesContent), `page_view` (ImageContent) |
 | `JSON` | JSONContent | `json_obj` |
 | `SearchResult` | SearchResultContent | `answer`, `sources` (list of DocumentContent) |
+| `Audio` | AudioContent | `url`, `public_url`, `mime_type`, `filename`, `title`, `duration_seconds`, `source_text` |
+| `Transcript` | TranscriptContent | `text`, `segments` (list of TranscriptSegmentContent), `language`, `duration_seconds` |
+| `TranscriptSegment` | TranscriptSegmentContent | `text`, `speaker`, `start_seconds`, `end_seconds` |
 | `Anything` | *(any content)* | depends on actual content |
 | `Dynamic` | DynamicContent | user-defined fields |
 | `Composite` | CompositeContent | named component fields |
@@ -109,6 +112,48 @@ Each native concept maps to a content class with specific attributes. Understand
 | `snippet` | `str \| None` | no | Text snippet or excerpt from the document |
 
 **Access**: `$document.filename`, `$document.url` in prompts. Documents cannot be sent directly to LLMs — use PipeExtract first to get Page[] content. For web page URLs, use PipeExtract with `@default-extract-web-page` model.
+
+---
+
+### Audio — `AudioContent`
+
+An audio recording, such as a meeting, a call or a voice note, or speech a `PipeSpeechGen` generated.
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `url` | `str` | yes | The audio file: storage URL, HTTP/HTTPS URL, or base64 data URL |
+| `public_url` | `str \| None` | no | Public HTTPS URL of the audio file |
+| `mime_type` | `str \| None` | no | MIME type (e.g., `audio/mpeg`, `audio/wav`) |
+| `filename` | `str \| None` | no | Original filename |
+| `title` | `str \| None` | no | Title of the recording |
+| `duration_seconds` | `float \| None` | no | Length of the recording in seconds, never negative, when known |
+| `source_text` | `str \| None` | no | The text spoken to generate the audio: set only on generated speech, by the pipe that generated it |
+
+**Access**: `$recording.title` and `$recording.filename` read as text. The recording itself is never read by a prompt or a template: no model listens to audio through one, so a `PipeLLM`, `PipeImgGen`, `PipeSearch`, `PipeJudge` or `PipeSpeechGen` reading `$recording` is refused at validation. Transcribe it with `PipeTranscribe` and read the transcript. An `Audio` is a file of its own kind: it is never accepted where a `Document` is expected, nor a `Document` where an `Audio` is. A present `source_text` says the voice is generated; its absence says nothing about how a recording was made.
+
+---
+
+### Transcript — `TranscriptContent`
+
+The text of a recording, in segments. Produced by `PipeTranscribe` with `output = "Transcript"`.
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `text` | `str` | yes | The whole transcript |
+| `segments` | `list[TranscriptSegmentContent]` | yes | The segments in the order spoken; their `text`s concatenated with nothing between them give `text` exactly. A single segment when the model does not split its text, none when nothing is said |
+| `language` | `str \| None` | no | The language spoken, as a BCP 47 tag such as `fr` or `en-US` |
+| `duration_seconds` | `float \| None` | no | Length of the recording in seconds, when known |
+
+Each segment is a `TranscriptSegmentContent`:
+
+| Attribute | Type | Required | Description |
+|-----------|------|----------|-------------|
+| `text` | `str` | yes | The words of the segment, with the spaces and punctuation around them |
+| `speaker` | `str \| None` | no | A label such as `Speaker 1`, or a name a later step worked out; always set when the `PipeTranscribe` had `speakers = true` |
+| `start_seconds` | `float \| None` | no | Start of the segment, in seconds from the start of the recording |
+| `end_seconds` | `float \| None` | no | End of the segment, in seconds from the start of the recording |
+
+**Access**: `$transcript.text` for the whole text, `$transcript.segments` for the segments, `$transcript.language` for the language. Nothing beyond the words is invented: a field the model did not give stays empty, and a speaker label means nothing across transcripts.
 
 ---
 
@@ -300,6 +345,7 @@ page_text = { from = "page.text_and_images.text.text" }
   "my_time": {"concept": "native.Time", "content": {"time": "15:40:00+02:00"}},
   "my_image": {"concept": "native.Image", "content": {"url": "/path/to/img.jpg", "mime_type": "image/jpeg"}},
   "my_document": {"concept": "native.Document", "content": {"url": "/path/to/doc.pdf"}},
+  "my_audio": {"concept": "native.Audio", "content": {"url": "/path/to/recording.mp3", "mime_type": "audio/mpeg"}},
   "my_json": {"concept": "native.JSON", "content": {"json_obj": {"key": "value"}}},
   "my_search_result": {"concept": "native.SearchResult", "content": {"answer": "The answer text", "sources": [{"url": "https://example.com", "title": "Source 1", "snippet": "Relevant excerpt"}]}}
 }

@@ -1,0 +1,54 @@
+"""Pin that the built skills of every target teach the MTHDS standard's audio pipes, natives and model categories."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+TARGET_DIRS = ["mthds", "mthds-dev", "mthds-codex"]
+
+
+def _read(target: str, relative: str) -> str:
+    return (REPO_ROOT / target / "skills" / relative).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("target", TARGET_DIRS)
+class TestAudioPipes:
+    def test_reference_teaches_both_pipes(self, target: str) -> None:
+        body = _read(target, "shared/mthds-reference.md")
+        assert "\n### PipeTranscribe — turn a recording into text\n" in body
+        assert "\n### PipeSpeechGen — speak a text\n" in body
+        assert 'type        = "PipeTranscribe"' in body
+        assert 'type            = "PipeSpeechGen"' in body
+        assert "`speakers = true` requires a `Transcript` output" in body
+
+    def test_reference_teaches_the_natives(self, target: str) -> None:
+        body = _read(target, "shared/mthds-reference.md")
+        for native in ("Audio", "Transcript", "TranscriptSegment"):
+            assert f"\n| `{native}` | " in body
+
+    def test_reference_teaches_the_model_categories(self, target: str) -> None:
+        body = _read(target, "shared/mthds-reference.md")
+        assert "`transcription` for a `PipeTranscribe` and `speech_gen` for a `PipeSpeechGen`" in body
+        assert "**So do a `PipeTranscribe` and a `PipeSpeechGen`**" in body
+
+    def test_reference_refuses_audio_in_a_template(self, target: str) -> None:
+        body = _read(target, "shared/mthds-reference.md")
+        assert "no model listens to audio through a template" in body
+
+    def test_native_content_types_give_the_fields(self, target: str) -> None:
+        body = _read(target, "shared/native-content-types.md")
+        assert "\n### Audio — `AudioContent`\n" in body
+        assert "\n### Transcript — `TranscriptContent`\n" in body
+        assert '"concept": "native.Audio"' in body
+
+    def test_design_and_edit_skills_carry_both_pipes(self, target: str) -> None:
+        design = _read(target, "mthds-design/SKILL.md")
+        edit = _read(target, "mthds-edit/SKILL.md")
+        for body in (design, edit):
+            assert "PipeTranscribe" in body
+            assert "PipeSpeechGen" in body
+            assert "mthds-reference.md#pipetranscribe--turn-a-recording-into-text" in body
+            assert "mthds-reference.md#pipespeechgen--speak-a-text" in body

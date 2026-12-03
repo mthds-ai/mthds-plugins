@@ -185,6 +185,8 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 - **Add batch processing**: Add `batch_over` (plural list name, or a dotted path to a list held in a field like `"search_result.sources"`) and `batch_as` (singular item name) to a sequence step — they must be different
 - **Hand a pipe one field of a value, or a value under another name**: Add a binding step before it in the sequence, `{ from = "invoice.total", result = "total_amount" }`, and declare the bound name in the pipe's `inputs`. Never declare a dotted input name such as `"invoice.total" = "Number"`. See the language reference's [binding steps](../shared/mthds-reference.md#binding-steps), including what to do when the field may be missing
 - **Refactor to sequence**: Wrap multiple pipes in PipeSequence
+- **Use a recording in a step**: A prompt never reads an `Audio`. Add a `PipeTranscribe` step before it, `output = "Transcript"` (or `"Text"` for the words alone, without `speakers = true`), and have the step read the transcript. See the language reference's [PipeTranscribe](../shared/mthds-reference.md#pipetranscribe--turn-a-recording-into-text)
+- **Speak a result aloud**: Add a `PipeSpeechGen` step whose `text` template reads the result and whose `output` is `Audio`, with its `model` named. See the language reference's [PipeSpeechGen](../shared/mthds-reference.md#pipespeechgen--speak-a-text)
 
 ## Reference
 
@@ -192,4 +194,4 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 - [MTHDS Agent Guide](../shared/mthds-agent-guide.md) — read for CLI command syntax or output format details
 - [MTHDS Language Reference](../shared/mthds-reference.md) — read when writing or modifying .mthds TOML syntax
 - [Native Content Types](../shared/native-content-types.md) — read when using `$var.field` in prompts or `from` in construct blocks, to know which attributes each native concept exposes
-- [Model references](../shared/mthds-reference.md#model-references) — read before setting or changing a pipe's `model`. The field is optional, except on a `PipeJudge`, which always names one: omit it to use the default
+- [Model references](../shared/mthds-reference.md#model-references) — read before setting or changing a pipe's `model`. The field is optional, except on a `PipeJudge`, a `PipeTranscribe` and a `PipeSpeechGen`, which always name one: omit it elsewhere to use the default
