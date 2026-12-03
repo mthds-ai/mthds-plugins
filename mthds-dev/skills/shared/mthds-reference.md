@@ -745,7 +745,7 @@ model           = "$<preset>"                # always set: mthds-agent models --
 # output_filename = "{{ meeting_title }} - summary"  # optional: the produced file's name
 ```
 
-**Required:** `text`, the words to speak, as a template over the inputs with the same `$` and `@` shorthands as a prompt. It is spoken as rendered: its variables render as plain text with no tags, and no markup in it is interpreted. Every declared input is read by `text` or by `output_filename`, and an optional input is read through a guarded `@?note`.
+**Required:** `text`, the words to speak, as a template over the inputs with the same `$` and `@` shorthands as a prompt. It is spoken as rendered: its variables render as plain text with no tags, and no markup in it is interpreted. Every declared input is read by `text` or by `output_filename`. In `text` an optional input is read through a guarded `@?note`. `output_filename` is plain Jinja2, where the `$` and `@` shorthands are not expanded: write `{{ meeting_title }}`, never `$meeting_title`, which would name the file literally, and guard an optional input it reads with `{% if note %}{{ note }}{% endif %}`.
 
 **Constraints:**
 - `text` MUST NOT be empty, and its variables MUST NOT reach an `Image`, a `Document` or an `Audio`: only text is spoken.
@@ -835,7 +835,7 @@ signature_for = "PipeLLM"   # optional hint: the intended implementation type
 
 ## 7. Prompt Template Shorthands
 
-Applies to: `prompt` (PipeLLM, PipeImgGen, PipeSearch), `system_prompt` (PipeLLM), `text` (PipeSpeechGen, where `@variable` renders as plain text with no tag), `template` (PipeCompose), and `{ template = "..." }` in construct fields.
+Applies to: `prompt` (PipeLLM, PipeImgGen, PipeSearch), `system_prompt` (PipeLLM), `text` (PipeSpeechGen, where `@variable` renders as plain text with no tag), `template` (PipeCompose), and `{ template = "..." }` in construct fields. It does not apply to `output_filename` (PipeSpeechGen), which takes raw Jinja2 only.
 
 | Shorthand | Expands to | Use |
 |-----------|-----------|-----|

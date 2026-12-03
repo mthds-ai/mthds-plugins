@@ -24,6 +24,9 @@ class TestAudioPipes:
         assert 'type            = "PipeSpeechGen"' in body
         assert "`speakers = true` requires a `Transcript` output" in body
         assert '# output_filename = "{{ meeting_title }} - summary"' in body
+        assert "`output_filename` is plain Jinja2, where the `$` and `@` shorthands are not expanded" in body
+        assert "guard an optional input it reads with `{% if note %}{{ note }}{% endif %}`" in body
+        assert "It does not apply to `output_filename` (PipeSpeechGen), which takes raw Jinja2 only." in body
 
     def test_reference_teaches_the_natives(self, target: str) -> None:
         body = _read(target, "shared/mthds-reference.md")
@@ -62,6 +65,7 @@ class TestAudioPipes:
             "| `.m4a` | MPEG-4 audio, as phones record it | `native.Audio` (mime: `audio/mp4`) |",
             "| `.ogg`, `.oga`, `.opus` | Ogg audio (Vorbis or Opus) | `native.Audio` (mime: `audio/ogg`) |",
             "| `.flac` | FLAC audio | `native.Audio` (mime: `audio/flac`) |",
+            "| `.webm`, `.weba` | WebM audio, as browsers record it | `native.Audio` (mime: `audio/webm`) |",
             "| `.3gp` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`) |",
             "| `.3g2` | 3GPP2 audio, as older phones record it | `native.Audio` (mime: `audio/3gpp2`) |",
         ):

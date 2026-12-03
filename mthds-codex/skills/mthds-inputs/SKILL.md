@@ -300,7 +300,7 @@ Collect all files the user has provided (explicit paths, folders, or files menti
 | `.aac` | AAC audio | `native.Audio` (mime: `audio/aac`) |
 | `.aiff`, `.aif` | AIFF audio | `native.Audio` (mime: `audio/aiff`) |
 | `.caf` | Core Audio file | `native.Audio` (mime: `audio/x-caf`) |
-| `.webm` | WebM audio, as browsers record it | `native.Audio` (mime: `audio/webm`) |
+| `.webm`, `.weba` | WebM audio, as browsers record it | `native.Audio` (mime: `audio/webm`) |
 | `.mka` | Matroska audio | `native.Audio` (mime: `audio/x-matroska`) |
 | `.wma` | Windows Media audio | `native.Audio` (mime: `audio/x-ms-wma`) |
 | `.3gp` | 3GPP audio, as older phones record it | `native.Audio` (mime: `audio/3gpp`) |
