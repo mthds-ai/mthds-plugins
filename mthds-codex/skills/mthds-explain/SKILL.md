@@ -112,7 +112,7 @@ Starting from the main pipe, trace the execution path:
 2. For **PipeBatch**: identify the list (`input_list_name`) and the item name (`input_item_name`), then the branch pipe (`branch_pipe_code`) applied to each item
 3. For **PipeParallel**: list all branches
 4. For **PipeCondition**: map condition → pipe for each branch
-5. For **PipeLLM / PipeExtract / PipeImgGen / PipeSearch / PipeFunc**: these are leaf operations
+5. For **PipeLLM / PipeExtract / PipeImgGen / PipeSearch / PipeTranscribe / PipeSpeechGen / PipeFunc**: these are leaf operations
 
 ### Step 4: Present Explanation
 

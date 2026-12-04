@@ -276,7 +276,7 @@ main_stuff is always the primary output for a completed run:
 
 | Pipe Type | `main_stuff` present? | What to show |
 |-----------|----------------------|--------------|
-| PipeLLM, PipeCompose, PipeExtract, PipeImgGen, PipeSearch | Always | `main_stuff` |
+| PipeLLM, PipeCompose, PipeExtract, PipeImgGen, PipeSearch, PipeTranscribe, PipeSpeechGen | Always | `main_stuff` |
 | PipeSequence | Always (last step) | `main_stuff` |
 | PipeBatch | Always (list) | `main_stuff` |
 | PipeCondition | Always | `main_stuff` |

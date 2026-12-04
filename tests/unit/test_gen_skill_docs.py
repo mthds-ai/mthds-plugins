@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from jinja2 import Environment, FileSystemLoader
+from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from scripts.gen_skill_docs import (
     CODEX_DISCOVERY_MARKETPLACE_DST,
@@ -140,6 +140,16 @@ class TestRenderTemplates:
         _create_required_templates(templates_dir)
         (skill_dir / "SKILL.md.j2").write_text("{% if %}\n")
         with pytest.raises(SystemExit, match="syntax error"):
+            render_templates(templates_dir, tmp_path, DEFAULT_VARS)
+
+    def test_undefined_variable_raises(self, tmp_path: Path) -> None:
+        """A variable no target defines fails the build instead of rendering as an empty string."""
+        templates_dir = tmp_path / "templates"
+        skill_dir = templates_dir / "skills" / "mthds-test"
+        skill_dir.mkdir(parents=True)
+        _create_required_templates(templates_dir)
+        (skill_dir / "SKILL.md.j2").write_text('output_filename = "{{ meeting_title }} - summary"\n')
+        with pytest.raises(SystemExit, match="undefined variable"):
             render_templates(templates_dir, tmp_path, DEFAULT_VARS)
 
     def test_missing_templates_dir_raises(self, tmp_path: Path) -> None:
@@ -407,18 +417,21 @@ def _create_codex_tree(tmp_path: Path) -> Path:
 def _render_codex_preamble_bash() -> str:
     """Render the production Codex skill preamble template and return the
     first ```bash code block (the env-check resolver). Used by the
-    TestCodexTarget regression tests that exercise the resolver end-to-end."""
+    TestCodexTarget regression tests that exercise the resolver end-to-end.
+
+    It renders the way the build does, with StrictUndefined and the codex
+    target's own variables, so a preamble variable no target defines fails
+    here as it fails the build."""
     repo_root = Path(__file__).resolve().parents[2]
     env = Environment(
         loader=FileSystemLoader(str(repo_root / "templates")),
         autoescape=False,
         keep_trailing_newline=True,
+        undefined=StrictUndefined,
     )
-    rendered = env.get_template("skills/shared/preamble.md.j2").render(
-        platform="codex",
-        min_mthds_version="0.5.0",
-        marketplace_name="mthds-plugins",
-    )
+    template_vars = dict(load_target_config(repo_root / "targets", "codex").template_vars)
+    template_vars["min_mthds_version"] = "0.5.0"
+    rendered = env.get_template("skills/shared/preamble.md.j2").render(**template_vars)
     match = re.search(r"```bash\n(.*?)\n```", rendered, re.DOTALL)
     if match is None:
         raise AssertionError(f"No bash block in rendered preamble:\n{rendered}")
