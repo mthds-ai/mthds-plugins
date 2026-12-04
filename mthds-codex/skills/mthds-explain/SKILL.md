@@ -1,7 +1,7 @@
 ---
 name: mthds-explain
 description: Explain and document MTHDS bundles. Use when user says "what does this pipeline do?", "explain this workflow", "explain this method", "walk me through this .mthds file", "describe the flow", "document this pipeline", "how does this work?", or wants to understand an existing MTHDS method bundle.
-min_mthds_version: 0.30.0
+min_mthds_version: 0.39.0
 
 ---
 
@@ -31,7 +31,7 @@ for f in "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/*/mthds/*/bin/mthds-env-che
   for _p in "${_parts[@]}"; do _p=${_p%%[!0-9]*}; _k="${_k}$(printf %06d "${_p:-0}")"; done
   [[ "$_k" > "$_best_k" ]] && { _best_f="$f"; _best_k="$_k"; }
 done
-[ -n "$_best_f" ] && exec "$_best_f" "0.30.0" --codex
+[ -n "$_best_f" ] && exec "$_best_f" "0.39.0" --codex
 echo "MTHDS_ENV_CHECK_MISSING"
 '
 ```
@@ -112,7 +112,7 @@ Starting from the main pipe, trace the execution path:
 2. For **PipeBatch**: identify the list (`input_list_name`) and the item name (`input_item_name`), then the branch pipe (`branch_pipe_code`) applied to each item
 3. For **PipeParallel**: list all branches
 4. For **PipeCondition**: map condition → pipe for each branch
-5. For **PipeLLM / PipeExtract / PipeImgGen / PipeSearch / PipeFunc**: these are leaf operations
+5. For **PipeLLM / PipeExtract / PipeImgGen / PipeSearch / PipeTranscribe / PipeSpeechGen / PipeFunc**: these are leaf operations
 
 ### Step 4: Present Explanation
 
@@ -141,26 +141,28 @@ Adapt the format to the method structure (linear, branching, batched).
 
 ### Step 6: Optional — Validate
 
-If the user wants to confirm the method is valid:
+If the user wants to confirm the method is valid, validate its folder, the directory holding its `.mthds` files:
 ```bash
-mthds-agent validate bundle <file>.mthds -L <bundle-dir>/
+mthds-agent validate bundle <bundle-dir>/
 ```
+
+pipelex reads the folder as its method tree and judges every bundle of that tree (see "A Method's Folder as the Target" in the [agent guide](../shared/mthds-agent-guide.md)). It judges a folder whole from pipelex 0.89.0 on. An older pipelex validates the folder's `bundle.mthds`, else its only `.mthds` file, and refuses a folder holding several `.mthds` files and no `bundle.mthds`: on such a pipelex, run `mthds-agent validate bundle <file>.mthds -L <bundle-dir>/` on the file declaring the method's `main_pipe`, which loads the folder's bundles but dry-runs only that file's pipes.
 
 ### Step 7: Optional — Visual Graph
 
 For an interactive flowchart without running the method, use validate with `--graph`:
 ```bash
-mthds-agent validate bundle <file>.mthds -L <bundle-dir>/ --graph
+mthds-agent validate bundle <bundle-dir>/ --graph
 ```
 
-This generates `dry_run.html` next to the bundle — a static flowchart of the method structure.
+This generates `dry_run.html`, a static flowchart of the method structure drawn from the pipe the method starts at, and the command reports its path under `## Graph files`: open the file at that path, wherever your pipelex wrote it (see "Validation Graphs" in the [agent guide](../shared/mthds-agent-guide.md)). A folder that settles no single pipe to start at, its bundles declaring several `main_pipe`s or none and no `METHODS.toml` naming one, draws nothing and says why under `## Graph`: to draw one pipe of it, name the pipe with `--pipe <domain>.<pipe_code>`, which also narrows the validation to that pipe.
 
 For a live execution graph showing actual runtime data, use `/mthds-run`:
 ```bash
 mthds-agent run bundle <bundle-dir>/
 ```
 
-A run on this machine produces `live_run.html` alongside the execution results; a run on the hosted Pipelex API writes no graph.
+A run on this machine writes `live_run.html` into its own results folder, `results/<pipe_code>_output_<NN>/`, whose exact path `graph_files.graph_html` gives in the `--with-memory` output; a run on the hosted Pipelex API writes no graph.
 
 ## Reference
 

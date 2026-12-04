@@ -1,7 +1,7 @@
 ---
 name: mthds-edit
 description: Edit existing MTHDS bundles (.mthds files). Use when user says "change this pipe", "update the prompt", "rename this concept", "add a step", "remove this pipe", "modify the workflow", "modify the method", "refactor this pipeline", or wants any modification to an existing .mthds file. Supports automatic mode for clear changes and interactive mode for complex modifications.
-min_mthds_version: 0.30.0
+min_mthds_version: 0.39.0
 
 ---
 
@@ -75,7 +75,7 @@ for f in "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/*/mthds/*/bin/mthds-env-che
   for _p in "${_parts[@]}"; do _p=${_p%%[!0-9]*}; _k="${_k}$(printf %06d "${_p:-0}")"; done
   [[ "$_k" > "$_best_k" ]] && { _best_f="$f"; _best_k="$_k"; }
 done
-[ -n "$_best_f" ] && exec "$_best_f" "0.30.0" --codex
+[ -n "$_best_f" ] && exec "$_best_f" "0.39.0" --codex
 echo "MTHDS_ENV_CHECK_MISSING"
 '
 ```
@@ -156,10 +156,11 @@ Until the environment check passes, write no `.mthds` file and do no other work:
    - Maintain POSIX standard (empty line at end, no trailing whitespace)
 
 4. **Validate after editing**:
-   If you suspect TOML syntax issues after editing, run `mthds-agent plxt lint <file>.mthds` for a quick check before the heavier semantic validation. Then validate:
+   If you suspect TOML syntax issues after editing, run `mthds-agent plxt lint <file>.mthds` for a quick check before the heavier semantic validation. Then validate the method's folder, the directory holding its `.mthds` files:
    ```bash
-   mthds-agent validate bundle <file>.mthds -L <bundle-dir>/
+   mthds-agent validate bundle <bundle-dir>/
    ```
+   pipelex reads the folder as its method tree and judges every bundle of that tree, so an edit that breaks a pipe of another file calling the one you changed is caught too (see "A Method's Folder as the Target" in the [agent guide](../shared/mthds-agent-guide.md)). It judges a folder whole from pipelex 0.89.0 on. An older pipelex validates the folder's `bundle.mthds`, else its only `.mthds` file, and refuses a folder holding several `.mthds` files and no `bundle.mthds`: on such a pipelex, run `mthds-agent validate bundle <file>.mthds -L <bundle-dir>/` on the file declaring the method's `main_pipe`, which loads the folder's bundles but dry-runs only that file's pipes.
    If errors, see [Error Handling Reference](../shared/error-handling.md) for recovery strategies by error domain. Use /mthds-fix skill for automatic error resolution.
 
 5. **Regenerate inputs if needed**:
@@ -188,6 +189,8 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 - **Add batch processing**: Add `batch_over` (plural list name, or a dotted path to a list held in a field like `"search_result.sources"`) and `batch_as` (singular item name) to a sequence step — they must be different
 - **Hand a pipe one field of a value, or a value under another name**: Add a binding step before it in the sequence, `{ from = "invoice.total", result = "total_amount" }`, and declare the bound name in the pipe's `inputs`. Never declare a dotted input name such as `"invoice.total" = "Number"`. See the language reference's [binding steps](../shared/mthds-reference.md#binding-steps), including what to do when the field may be missing
 - **Refactor to sequence**: Wrap multiple pipes in PipeSequence
+- **Use a recording in a step**: A prompt never reads an `Audio`. Add a `PipeTranscribe` step before it, `output = "Transcript"` (or `"Text"` for the words alone, without `speakers = true`), and have the step read the transcript. See the language reference's [PipeTranscribe](../shared/mthds-reference.md#pipetranscribe--turn-a-recording-into-text)
+- **Speak a result aloud**: Add a `PipeSpeechGen` step whose `text` template reads the result and whose `output` is `Audio`, with its `model` named. See the language reference's [PipeSpeechGen](../shared/mthds-reference.md#pipespeechgen--speak-a-text)
 
 ## Reference
 
@@ -195,4 +198,4 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 - [MTHDS Agent Guide](../shared/mthds-agent-guide.md) — read for CLI command syntax or output format details
 - [MTHDS Language Reference](../shared/mthds-reference.md) — read when writing or modifying .mthds TOML syntax
 - [Native Content Types](../shared/native-content-types.md) — read when using `$var.field` in prompts or `from` in construct blocks, to know which attributes each native concept exposes
-- [Model references](../shared/mthds-reference.md#model-references) — read before setting or changing a pipe's `model`. The field is optional, except on a `PipeJudge`, which always names one: omit it to use the default
+- [Model references](../shared/mthds-reference.md#model-references) — read before setting or changing a pipe's `model`. The field is optional, except on a `PipeJudge`, a `PipeTranscribe` and a `PipeSpeechGen`, which always name one: omit it elsewhere to use the default

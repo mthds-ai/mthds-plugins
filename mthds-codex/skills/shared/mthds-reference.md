@@ -160,11 +160,14 @@ Use bare or qualified (`native.Text`) — bare wins on resolution. Never redecla
 | `Time` | A time of day with an optional UTC offset (`time`). |
 | `JSON` | A JSON value. |
 | `SearchResult` | Web search output (`answer`, `sources`). |
+| `Audio` | An audio recording, or speech a `PipeSpeechGen` generated (`url`, `filename`, `title`, `duration_seconds`, `source_text`). A file of its own kind: an `Audio` is never accepted where a `Document` is expected, nor a `Document` where an `Audio` is. No model listens to it through a prompt: transcribe it with `PipeTranscribe` first. |
+| `Transcript` | The text of a recording, in segments, as a `PipeTranscribe` gives it (`text`, `segments`, `language`, `duration_seconds`). |
+| `TranscriptSegment` | A stretch of a transcript (`text`, `speaker`, `start_seconds`, `end_seconds`). |
 | `Anything` | Any type. |
 | `Dynamic` | Dynamically typed value. |
 | `Composite` | Named components, usually from PipeParallel. |
 
-> File formats like "PDF" or "JPEG" are NOT concepts. Use `Document` and `Image` respectively.
+> File formats like "PDF", "JPEG" or "MP3" are NOT concepts. Use `Document`, `Image` and `Audio` respectively.
 
 Each native concept has a content class with its own attributes: an `Image` has `url`, `filename` and `caption`, a `Page` has `text_and_images` and `page_view`. [Native Content Types](native-content-types.md) lists them all, for writing `$var.field` in a prompt, `from = "input.field"` in a construct, or the path of a sequence's [binding step](#binding-steps).
 
@@ -230,7 +233,7 @@ Summarize the following document:
 
 ### Model references
 
-Every pipe with a `model` field (`PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeImgGen`, `PipeJudge`) takes a reference of one of four kinds, told apart by its sigil:
+Every pipe with a `model` field (`PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeImgGen`, `PipeJudge`, `PipeTranscribe`, `PipeSpeechGen`) takes a reference of one of four kinds, told apart by its sigil:
 
 | Kind | Sigil | Example | What it names |
 |---|---|---|---|
@@ -239,15 +242,15 @@ Every pipe with a `model` field (`PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeIm
 | Waterfall | `~` | `~<name>` | fallback models, tried in order |
 | Handle | none | `<handle>` | one model, by its own name |
 
-On a `PipeLLM`, `model` may instead be an inline table of settings, whose `temperature` is required: `model = { model = "@default-general", temperature = 0.2 }`. The table's own `model` is an alias, a waterfall or a handle, never a preset.
+On a `PipeLLM`, `model` may instead be an inline table of settings, whose `temperature` is required: `model = { model = "@default-general", temperature = 0.2 }`. The table's own `model` is an alias, a waterfall or a handle, never a preset. A `PipeTranscribe` and a `PipeSpeechGen` take an inline table too, as their sections say.
 
 **Omit `model` unless the user asks for a model, a setting such as a temperature, or a kind of behaviour such as factual writing**: the default is one the runner is set up to serve, while a reference nobody asked for pins a model the runner's backends or gateway may refuse, which validation cannot see, so every run fails.
 
 **A pipe whose input the default model cannot read names the model that can**, whether or not the user asked: a `PipeExtract` over a web page sets `model = "@default-extract-web-page"`, as its section says. Validation cannot see this one either, since it never knows what a `Document` will hold.
 
-**A `PipeJudge` always names its model**, whether or not the user asked, since no default judgment model is served.
+**A `PipeJudge` always names its model**, whether or not the user asked, since no default judgment model is served. **So do a `PipeTranscribe` and a `PipeSpeechGen`**: a runner may serve no default transcription or speech model, and a step naming none is then refused when the method loads. Choose the preset whose description fits the step, such as one that tells speakers apart for a `PipeTranscribe` with `speakers = true`.
 
-**Look a reference up before writing it.** `mthds-agent models --type <category>` lists the presets, aliases and waterfalls the runner serves, by category: `llm` for a `PipeLLM`, `extract` for a `PipeExtract`, `img_gen` for a `PipeImgGen`, `search` for a `PipeSearch` and `judgment` for a `PipeJudge`. It works on both runners and spends no credit. On the pipelex runner, `mthds-agent check-model '<reference>' --type <category>` checks one reference against the pipe's category alone: quote it in single quotes, since the shell would expand a `$` preset inside double quotes to nothing. On the API runner `check-model` refuses, so find the reference in the listing instead.
+**Look a reference up before writing it.** `mthds-agent models --type <category>` lists the presets, aliases and waterfalls the runner serves, by category: `llm` for a `PipeLLM`, `extract` for a `PipeExtract`, `img_gen` for a `PipeImgGen`, `search` for a `PipeSearch`, `judgment` for a `PipeJudge`, `transcription` for a `PipeTranscribe` and `speech_gen` for a `PipeSpeechGen`. It works on both runners and spends no credit. On the pipelex runner, `mthds-agent check-model '<reference>' --type <category>` checks one reference against the pipe's category alone: quote it in single quotes, since the shell would expand a `$` preset inside double quotes to nothing. On the API runner `check-model` refuses, so find the reference in the listing instead.
 
 - **A kind of behaviour**: list the pipe's category and write the preset whose name fits it, saying which one you chose.
 - **A model or a reference the user typed**: check it, or find it in the listing on the API runner, and act on the first of these that fits. When it is valid, write it. When a note says the same name exists under another sigil (`best-gpt` exists as `@best-gpt`), write that one and say so. When it is not valid and suggestions follow, offer them and write only what the user picks. A handle the listing does not name may still be served: write it only as a pipe's `model` string, where `mthds-agent validate bundle` checks it against every model the runner serves.
@@ -700,6 +703,61 @@ Each referenced image is injected as an `[Image N]` token (reference image), bou
 
 Aspect-ratio support is model-dependent, and only `square` works on every model. The newest models cover nearly the full range: `gpt-image-2` supports every value but the banner shapes, and `nano-banana-2` and `nano-banana-2-lite` every value but `portrait_9_21`, so a banner shape needs one of those two. The older `gpt-image-1` and `gpt-image-1.5` accept only `square`, `landscape_3_2` and `portrait_2_3`. For a specific shape such as `landscape_16_9` or `portrait_9_16`, choose a model that supports it rather than assuming the default does.
 
+### PipeTranscribe — turn a recording into text
+
+```toml
+[pipe.transcribe_interview]
+type        = "PipeTranscribe"
+description = "Transcribe a recorded interview, telling the speakers apart"
+inputs      = { interview = "Audio" }
+output      = "Transcript"
+model       = "$<preset>"                    # always set: mthds-agent models --type transcription
+# language   = "fr"                          # optional BCP 47 tag; omitted, the model detects it
+# vocabulary = ["Lefèvre", "Saint-Malo"]     # optional: names and terms the recording holds
+# speakers   = true                          # optional, default false: each segment names its speaker
+```
+
+**Constraints:**
+- Exactly one input, an `Audio` or a concept that refines it, neither a list nor optional. To transcribe each recording of a list, map the `PipeTranscribe` over it with a `PipeBatch`.
+- Output MUST be `Transcript` or `Text`, or a concept that refines one of them, and never a list: one recording gives one transcript. A `Transcript` keeps the segments with the speakers and the times the model gives; a `Text` keeps the words alone.
+- `speakers = true` requires a `Transcript` output, since a `Text` has nowhere to put a speaker.
+- `vocabulary` is written in the method, not rendered from an input: `$` and `@` mean nothing in it, and no entry may be empty.
+
+**The transcript.** `text` holds the whole transcript and `segments` holds it in the order spoken, their `text`s concatenated giving `text` exactly. A model that does not split its text gives a single segment, and a recording in which nothing is said gives an empty `text` and no segment. A segment's `speaker`, `start_seconds` and `end_seconds` are set only from what the model gives, never invented; with `speakers = true` every segment carries a `speaker`. A `speaker` is a label such as `Speaker 1`, which a later step may replace with a name it has worked out.
+
+**What the model can do.** Telling speakers apart, the vocabulary a model takes, and the file formats and lengths of recording it reads belong to the model. A `PipeTranscribe` asking for speakers or a vocabulary its model cannot give is refused, at validation when the runner knows the model and before the call otherwise, as `model.capability_unsupported`; a recording in a format the model does not read, or longer than it takes, is refused before the call as `input.file_type_unsupported` or `input.too_large`, so no inference is paid for it.
+
+**Inline settings:** `model = { model = "<alias or handle>", description = "..." }`.
+
+### PipeSpeechGen — speak a text
+
+```toml
+[pipe.read_summary_aloud]
+type            = "PipeSpeechGen"
+description     = "Read a meeting summary aloud"
+inputs          = { summary = "Text", meeting_title = "Text" }
+output          = "Audio"
+text            = "Summary of $meeting_title. $summary"
+model           = "$<preset>"                # always set: mthds-agent models --type speech_gen
+# voice         = "en-US-AvaNeural"          # optional: one of the model's voices, overriding the preset's
+# speed         = 0.9                        # optional, from 0.5 to 2; 1 is the voice's normal pace
+# output_format = "mp3"                      # optional: mp3, wav or ogg_opus
+# output_filename = "{{ meeting_title }} - summary"  # optional: the produced file's name
+```
+
+**Required:** `text`, the words to speak, as a template over the inputs with the same `$` and `@` shorthands as a prompt. It is spoken as rendered: its variables render as plain text with no tags, and no markup in it is interpreted. Every declared input is read by `text` or by `output_filename`. In `text` an optional input is read through a guarded `@?note`. `output_filename` is plain Jinja2, where the `$` and `@` shorthands are not expanded: write `{{ meeting_title }}`, never `$meeting_title`, which would name the file literally, and guard an optional input it reads with `{% if note %}{{ note }}{% endif %}`.
+
+**Constraints:**
+- `text` MUST NOT be empty, and its variables MUST NOT reach an `Image`, a `Document` or an `Audio`: only text is spoken.
+- Output MUST be `Audio` or a concept that refines it, and never a list. To speak each text of a list, map the `PipeSpeechGen` over it with a `PipeBatch`.
+- Emotion, speaking style, pronunciation and translation are not settings of the pipe.
+
+**The audio.** The produced `Audio` carries the rendered text as its `source_text`, which marks it as generated speech, and its `duration_seconds` when the runner knows it.
+
+**What the model can do.** The voices, the file formats a model writes and the length of text it takes belong to the model. A `voice` the model lacks, or an `output_format` it cannot write, is refused as `model.capability_unsupported`, at validation when the runner knows the model and before the call otherwise. A rendered text longer than the model takes is refused before the call as `pipe.prompt_too_long`, and an empty one as `pipe.prompt_empty`.
+
+**Inline settings:** `model = { model = "<alias or handle>", voice = "en-GB-RyanNeural", speed = 0.85 }`. The pipe's own `voice` and `speed`, when set, override the table's.
+
 ### PipeFunc — call a Python function of the method's folder
 
 ```toml
@@ -768,7 +826,7 @@ signature_for = "PipeLLM"   # optional hint: the intended implementation type
 - `signature_for` records the *intended* next-level type. It is a **hint, not a binding contract** — the implementation may override it. It may **not** be `"PipeSignature"`. Omit it if unsure.
 
 **`signature_for` → operator or controller** (the next-level decision when you expand a signature):
-- **Operator (leaf)** — a single step: `PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeImgGen`, `PipeCompose`, `PipeFunc`. Implement it as the concrete operator, under the same code; that branch is done.
+- **Operator (leaf)** — a single step: `PipeLLM`, `PipeExtract`, `PipeSearch`, `PipeImgGen`, `PipeTranscribe`, `PipeSpeechGen`, `PipeCompose`, `PipeFunc`. Implement it as the concrete operator, under the same code; that branch is done.
 - **Controller (composite)** — multiple steps, iteration, branching, or parallelism: `PipeSequence`, `PipeBatch`, `PipeParallel`, `PipeCondition`. Implement it as the controller, under the same code: wire its sub-pipes, and forward-declare each not-yet-built sub-pipe as its own `PipeSignature`.
 
 **Header ↔ definition contract.** A concrete pipe satisfies a signature of the same code when their `inputs`/`output` match **by concept identity** — bare↔qualified (`Brief` ≡ `thisdomain.Brief`) and native (`Text` ≡ `native.Text`) spellings are equivalent, multiplicity compared structurally. Spelling need not be byte-identical, but both sides must declare `inputs`/`output` explicitly. A definition whose contract differs from its header is a hard error. The concrete definition supersedes the signature wherever it sits in the bundle: it may replace the header in place, or go in another file while the header stays, which is how a stepwise design proceeds. Two concrete definitions of one code are a duplicate, and an error.
@@ -777,7 +835,7 @@ signature_for = "PipeLLM"   # optional hint: the intended implementation type
 
 ## 7. Prompt Template Shorthands
 
-Applies to: `prompt` (PipeLLM, PipeImgGen, PipeSearch), `system_prompt` (PipeLLM), `template` (PipeCompose), and `{ template = "..." }` in construct fields.
+Applies to: `prompt` (PipeLLM, PipeImgGen, PipeSearch), `system_prompt` (PipeLLM), `text` (PipeSpeechGen, where `@variable` renders as plain text with no tag), `template` (PipeCompose), and `{ template = "..." }` in construct fields. It does not apply to `output_filename` (PipeSpeechGen), which takes raw Jinja2 only.
 
 | Shorthand | Expands to | Use |
 |-----------|-----------|-----|
@@ -805,7 +863,7 @@ Both forms are valid wherever a concept or a pipe is referenced: a bare referenc
 
 When the bundle stays in one domain (the common case), use bare names everywhere.
 
-A reference to another domain resolves only when the file that defines it is loaded too, so validate with the library directory: `mthds-agent validate bundle <root>.mthds -L <bundle dir>/` loads every `.mthds` file beneath it.
+A reference to another domain resolves only when the file that defines it is loaded too, so validate the method's folder: `mthds-agent validate bundle <bundle dir>/` loads every bundle of the folder's method tree, which leaves out hidden and gitignored files, and judges them all. pipelex judges a folder whole from 0.89.0 on. An older pipelex validates the folder's `bundle.mthds`, else its only `.mthds` file, and refuses a folder holding several and no `bundle.mthds`; there, name the root file, `mthds-agent validate bundle <root>.mthds -L <bundle dir>/`, which loads the folder's bundles but dry-runs only the root file's pipes. A file outside the method's folder is loaded with `-L <its directory>/` beside the folder.
 
 ## 9. Formatting Rules
 
@@ -826,6 +884,11 @@ A reference to another domain resolves only when the file that defines it is loa
 - ❌ Plural concept names (`Invoices` — use `Invoice` plus multiplicity).
 - ❌ An optional field written as a bare string — the shorthand is always a required text field.
 - ❌ Omitting `prompt` on `PipeImgGen` because "the input is already a prompt" — `prompt = "$img_prompt"` is still required.
+- ❌ Reading an `Audio` in a prompt or a template (`$recording`, `@meeting.recording`) of a `PipeLLM`, `PipeImgGen`, `PipeSearch`, `PipeJudge` or `PipeSpeechGen` — no model listens to audio through a template, so transcribe it with `PipeTranscribe` and read the transcript. A text field of the recording, such as `$recording.title`, is fine.
+- ❌ A `PipeLLM` whose output is an `Audio` — speech comes from `PipeSpeechGen`.
+- ❌ `speakers = true` on a `PipeTranscribe` whose output is `Text` — speakers need a `Transcript`.
+- ❌ A list input or output on `PipeTranscribe` or `PipeSpeechGen` (`Audio[]`, `Transcript[]`) — each takes one and gives one; map it over a list with a `PipeBatch`.
+- ❌ Leaving `model` out of a `PipeTranscribe` or a `PipeSpeechGen` — name it, as the [model section](#model-references) says.
 - ❌ Omitting `default_outcome` on `PipeCondition` because outcomes "look exhaustive" — still required.
 - ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?`.
 - ❌ `PipeParallel` output that is not `Composite` or a structured concept matching branch `result` names.

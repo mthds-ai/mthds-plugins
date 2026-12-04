@@ -1,6 +1,11 @@
 SHELL := /bin/bash
 .SHELLFLAGS := -euo pipefail -c
 
+# The interpreter is the one .python-version names, unless PYTHON_VERSION or UV_PYTHON asks for another.
+# Exporting it hands the same version to every uv command, so `uv sync` never rebuilds .venv on the pin.
+PYTHON_VERSION ?= $(or $(UV_PYTHON),$(shell cat .python-version))
+export UV_PYTHON := $(PYTHON_VERSION)
+
 TARGET ?= prod
 
 VIRTUAL_ENV := $(CURDIR)/.venv
@@ -134,8 +139,8 @@ tp: install ## Run tests with prints (TEST=name to filter)
 		$(VENV_PYTEST) tests/ -s -v; \
 	fi
 
-gha-tests: install ## Run tests for GitHub Actions (exit on first failure, quiet)
-	@$(VENV_PYTEST) --exitfirst --quiet
+gha-tests: install ## Run tests for GitHub Actions (quiet, every failure reported)
+	@$(VENV_PYTEST) --quiet
 
 agent-test: install ## Run unit tests quietly (output only on failure)
 	@echo "• Running unit tests..."

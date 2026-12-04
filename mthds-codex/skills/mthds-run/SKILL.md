@@ -1,7 +1,7 @@
 ---
 name: mthds-run
 description: Run MTHDS methods and interpret results, on this machine or on the hosted Pipelex API. Use when user says "run this pipeline", "execute the workflow", "execute the method", "test this .mthds file", "try it out", "see the output", "dry run", "run it on the hosted API", or wants to execute any MTHDS method bundle and see its output.
-min_mthds_version: 0.30.0
+min_mthds_version: 0.39.0
 
 ---
 
@@ -31,7 +31,7 @@ for f in "${CODEX_HOME:-$HOME/.codex}"/plugins/cache/*/mthds/*/bin/mthds-env-che
   for _p in "${_parts[@]}"; do _p=${_p%%[!0-9]*}; _k="${_k}$(printf %06d "${_p:-0}")"; done
   [[ "$_k" > "$_best_k" ]] && { _best_f="$f"; _best_k="$_k"; }
 done
-[ -n "$_best_f" ] && exec "$_best_f" "0.30.0" --codex
+[ -n "$_best_f" ] && exec "$_best_f" "0.39.0" --codex
 echo "MTHDS_ENV_CHECK_MISSING"
 '
 ```
@@ -122,7 +122,9 @@ mthds-agent doctor  # outputs markdown
 | Published method, by its address | `mthds-agent run method github.com/owner/repo[/name][@tag]` |
 | Method saved on the Pipelex platform, by its catalog id (hosted API only) | `mthds-agent run method mt_abc123 --hosted --with-memory --format json` |
 
-> **Directory mode** (recommended): Pass the pipeline directory as target. The CLI auto-detects `bundle.mthds`, `inputs.json`, and sets `-L` automatically — no need to specify them explicitly. This also avoids namespace collisions with other bundles.
+> **Directory mode** (recommended): Pass the method's folder as target. pipelex reads the folder as its method tree, rooted at the nearest `METHODS.toml` at or above it, else at the folder itself, and loads it as the run's library ahead of any `-L` directory, which keeps the project's other bundles out of the run's namespace. When neither `--inputs` nor piped stdin gives the inputs, it reads the folder's `inputs.json`, or its `inputs.toml`, and refuses a folder holding both.
+
+> **Where a folder run starts**: at the pipe `--pipe` names, else at the method's entry pipe, which no file name chooses, `bundle.mthds` included: the `main_pipe` of the `METHODS.toml` at the root of the tree, whatever its bundles declare, or, with no manifest, the one `main_pipe` the folder's bundles declare. A folder that decides no single pipe, because its `METHODS.toml` declares no `main_pipe` or, with no manifest, because its bundles declare none or several, is refused before anything runs, on this machine as on the hosted Pipelex API, with the problem `request.pipe_unspecified`, raised as `MethodEntryError`: its message names the bundles by their paths in the tree, and its `params.candidates` lists the pipes the run could start at. Run it again with `--pipe`, or, for a method meant to start at one pipe, keep its `main_pipe` in one bundle only or declare it in its `METHODS.toml`. A folder holding no `.mthds` bundle at all is refused with the problem `method.invalid` instead, which `--pipe` cannot fix: point the run at the method's own folder. A `.mthds` file named alone starts at its own `main_pipe` unless `--pipe` names another pipe. pipelex reads a folder this way from 0.87.0 on, and an older pipelex ran the folder's `bundle.mthds`, else its only `.mthds` file. These codes are those of pipelex 0.90.0 and later: from 0.87.0 to 0.89.0, a folder with no single pipe to start at is refused as an invalid bundle, `ValidateBundleError`.
 
 > **Methods named by address or catalog id**: a run on the hosted Pipelex API resolves a published address or a catalog id there, and the catalog id works only there; it needs pipelex 0.79.0 or later. A run on this machine fetches a published method and reads a relative `--inputs` path from the fetched package's directory rather than from the working directory, so pass the inputs inline or as an absolute path.
 
@@ -138,11 +140,13 @@ This applies when you just wrote or saw `inputs.json` being written with real co
 
 If `/mthds-run` is invoked without prior input preparation in this session, perform the full readiness check:
 
-Get the input schema for the target:
+Get the input schema for the target, passing the same target and the same `--pipe`, if any, as the run:
 
 ```bash
-mthds-agent inputs bundle bundle.mthds --explicit
+mthds-agent inputs bundle <bundle-dir>/ --explicit
 ```
+
+Handed the method's folder, the command answers for the pipe the run starts at, chosen by the same rule and refused in the same way (see "Where a folder run starts" in Step 2). `inputs bundle` reads a folder this way from pipelex 0.89.0 on, two releases after `run bundle`: an older pipelex takes the folder's `bundle.mthds`, else its only `.mthds` file, and refuses a folder holding several `.mthds` files and no `bundle.mthds`. On such a pipelex, pass the bundle file that declares the method's `main_pipe` instead, with `-L <bundle-dir>/`.
 
 **Output:**
 ```json
@@ -168,7 +172,7 @@ Fill in the `content` fields with actual values. For complex inputs, use the /mt
 
 Before running, assess whether inputs are ready. This prevents runtime failures from placeholder values.
 
-**No inputs required**: If `mthds-agent inputs bundle <file>.mthds` returns an empty `inputs` object (`{}`), inputs are ready — skip to Step 4.
+**No inputs required**: If `mthds-agent inputs bundle` returns an empty `inputs` object (`{}`), inputs are ready — skip to Step 4.
 
 **Inputs required**: If inputs exist, check `inputs.json` for readiness:
 
@@ -248,7 +252,7 @@ After a successful run, **always show the actual output to the user** — never 
 - **Compact (default)**: the concept's structured JSON — no envelope, no `success` wrapper. This is the primary output of the method's main concept. In Markdown it sits in a fenced `json` block under `## Result`; with `--format json` it is the whole of stdout, ready to parse.
 - **With memory (`--with-memory`)**: `main_stuff` (with `json`, `markdown`, `html` renderings) + `working_memory` (all named stuffs and aliases). In Markdown, `## Result` shows the `main_stuff.markdown` rendering, followed by the output file and graph paths; with `--format json`, stdout is the whole envelope. Use this, with `--format json`, when piping output to another method.
 
-A run on this machine writes the `output_file` and `graph_files` to disk as side effects; their paths are in the `--with-memory` output, not in compact output.
+A run on this machine writes its output file and its graph files to disk as side effects, into a new numbered folder of its own, `results/<pipe_code>_output_<NN>/` (see 5c). Their paths are `output_file` and `graph_files` in the `--with-memory` output, not in compact output.
 
 **A run on the hosted Pipelex API writes nothing to disk**: no output file and no graph. Its `main_stuff` carries the result in `json` alone, with `markdown` and `html` left empty, so the Markdown output falls back to that JSON: show `main_stuff.json`. Report the run's id on the hosted API, `pipeline_run_id`, to the user, since it names the run on the Pipelex platform. Only the `--with-memory` envelope in JSON carries it: neither the Markdown output nor compact output shows it, which is why a hosted run takes `--with-memory --format json` the first time, and why it is never run again only for its id. The error report of a run that failed after the hosted API accepted it carries the id in either format.
 
@@ -272,7 +276,7 @@ main_stuff is always the primary output for a completed run:
 
 | Pipe Type | `main_stuff` present? | What to show |
 |-----------|----------------------|--------------|
-| PipeLLM, PipeCompose, PipeExtract, PipeImgGen, PipeSearch | Always | `main_stuff` |
+| PipeLLM, PipeCompose, PipeExtract, PipeImgGen, PipeSearch, PipeTranscribe, PipeSpeechGen | Always | `main_stuff` |
 | PipeSequence | Always (last step) | `main_stuff` |
 | PipeBatch | Always (list) | `main_stuff` |
 | PipeCondition | Always | `main_stuff` |
@@ -292,15 +296,18 @@ main_stuff is always the primary output for a completed run:
 
 #### 5c. Output file
 
-- A run on this machine saves the full JSON output next to the bundle (`live_run.json` or `dry_run.json`).
-- The output file path is in the `--with-memory` output, not in compact output.
+- A run on this machine saves the full JSON output, `live_run.json` or `dry_run.json`, in a new numbered folder of its own, `results/<pipe_code>_output_<NN>/`. `<pipe_code>` is the pipe's own code, without its domain, and `<NN>` counts up from `01`, so a run never overwrites an earlier one.
+- The `results/` directory sits beside the bundle the run started from. A directory run that names its pipe with `--pipe` puts it in that directory, a published method fetched by its address puts it in the working directory, and a run with no bundle file, such as `run pipe`, puts it under `mthds-wip/results/`.
+- Each run folder holds a `.gitignore` that ignores everything in it, so a run's outputs never become part of the method it ran, and the next run reads that method unchanged.
+- Compact output names no paths. When you need the run's files, run it with `--with-memory` and read the path from `output_file` (the **Output file:** line in Markdown). Never build the path or infer the run's folder from its number: another run may have made a later folder.
+- These folders need pipelex 0.87.0 or later. An older pipelex writes the same files beside the bundle itself, and `output_file` names the right place either way.
 - A hosted run saves no output file.
 
 #### 5d. Present graph files
 
-- A run on this machine generates graph visualizations by default (`live_run.html` / `dry_run.html`). Use `--no-graph` to disable.
-- Live runs on this machine also write `live_run_graph.json` (the graph spec) next to the bundle.
-- The graph file paths are in the `--with-memory` output, not in compact output.
+- A run on this machine generates graph visualizations by default (`live_run.html` / `dry_run.html`), in the same run folder as its output file. Use `--no-graph` to disable.
+- Live runs on this machine also write `live_run_graph.json` (the graph spec) in that folder.
+- The graph file paths are in `graph_files` in the `--with-memory` output, not in compact output: `graph_html` names the viewer to open, and `graph_spec` the graph spec of a live run. In Markdown, the **Graph:** line names the viewer.
 - A hosted run writes no graph.
 
 #### 5e. Mention intermediate results
@@ -317,7 +324,7 @@ main_stuff is always the primary output for a completed run:
 
 **If a live run fails because inference is not set up**: on a run that executes on this machine, either the runtime was never initialised and the error says config files are missing and suggests `pipelex init config`, or the error says it could not get credentials for an inference backend and names the missing variable, such as `OPENAI_API_KEY`. On a machine where inference was never set up, this is the user's first live inference run — congratulate them on reaching this milestone, then **immediately begin the `/mthds-runner-setup` flow inline** (do not ask the user to type it separately). Follow the full process from that skill to set up their own provider keys or the hosted Pipelex API, then re-run the method.
 
-**If a hosted run is refused for its Pipelex API key**: the hosted API refuses a missing or rejected `PIPELEX_API_KEY` with a 401 or a 403 (`http_status` 401 or 403 in the error), whose hint says to run `pipelex login`. A 403 can also refuse something a valid key may not do: when its message names what this request may not do rather than the key, it is not a key problem, so tell the user what the message says instead of sending them to `pipelex login`. For a refused key, ask the user to run `pipelex login` in their own terminal (not through Codex), or `pipelex login --paste` on a machine with no browser, which saves a new key to `~/.pipelex/.env`. Never ask for the key in this conversation. Before re-running the method, check that no `.env` in the directory you run methods from shadows the new key: pipelex loads that file after `~/.pipelex/.env`, so its `PIPELEX_API_KEY`, the rejected key included, would still be sent and refused again. This check prints a fixed message, never the value:
+**If a hosted run is refused for its Pipelex API key**: the hosted API refuses a missing or rejected `PIPELEX_API_KEY`, and from pipelex 0.90.0 the error report's `- Code:` line names `auth.missing_credential` when no key was sent or `auth.invalid_credential` when the key was refused, and its **Next step** line says to run `pipelex login`. A key the hosted API accepted can still be refused what this request does: that is `auth.forbidden`, whose message says what the request may not do, and so is an `auth.invalid_credential` whose message names what the request may not do rather than the key. Neither is a key problem, so tell the user what the message says, and that the organization's owner can grant that access, instead of sending them to `pipelex login`. Before pipelex 0.90.0 the refusal carried `http_status` 401 or 403 and a hint saying to run `pipelex login`, and a 403 whose message named what the request may not do was the case of a valid key. For a refused key, ask the user to run `pipelex login` in their own terminal (not through Codex), or `pipelex login --paste` on a machine with no browser, which saves a new key to `~/.pipelex/.env`. Never ask for the key in this conversation. Before re-running the method, check that no `.env` in the directory you run methods from shadows the new key: pipelex loads that file after `~/.pipelex/.env`, so its `PIPELEX_API_KEY`, the rejected key included, would still be sent and refused again. This check prints a fixed message, never the value:
 
 ```bash
 grep -qE '^[[:space:]]*(export[[:space:]]+)?PIPELEX_API_KEY[[:space:]]*=' .env 2>/dev/null && echo ".env sets PIPELEX_API_KEY"
@@ -335,7 +342,7 @@ Execution graph visualizations are generated by default alongside the output of 
 mthds-agent run bundle <bundle-dir>/
 ```
 
-Graph files (`live_run.html` / `dry_run.html`) are written to disk next to the bundle. Live runs additionally produce `live_run_graph.json` (the graph spec). Their paths are not in compact output: when using `--with-memory`, `graph_files` is included in the returned envelope. A run on the hosted Pipelex API writes no graph.
+Graph files (`live_run.html` / `dry_run.html`) are written to disk in the run's own folder, `results/<pipe_code>_output_<NN>/`, beside its output file (see 5c). Live runs additionally produce `live_run_graph.json` (the graph spec). Their paths are not in compact output: when using `--with-memory`, `graph_files` is included in the returned envelope, its `graph_html` naming the viewer. A run on the hosted Pipelex API writes no graph.
 
 ### Piping Methods
 

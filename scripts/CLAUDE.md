@@ -7,27 +7,23 @@
 After making code changes, always run:
 ```bash
 make agent-check   # fix-unused-imports, format, lint, pyright, mypy, shared-ref checks
-make agent-test    # Silent on success, full output on failure
 ```
+
+In this public repository an agent does not run the full test suite locally: it pushes, opens the pull request as a draft, and relies on the CI run on that draft, whose green `Unit tests` job is the validation; once CI is green on the last head it marks the pull request ready (`gh pr ready`) before landing. Locally, run only the tests you are iterating on, for example `make tp TEST=test_function_name` or `.venv/bin/pytest tests/test_file.py`. See [Developing mthds-plugins](../docs/development.md#tests).
 
 ### Other Useful Targets
 
 - `make install` — Create venv + install all deps (uses uv)
 - `make li` — Lock + install
 - `make check` — Aggregate shared, Claude, and Codex validation
-- `make tp` — Run tests with prints (`make tp TEST=test_function_name` to filter)
+- `make tp TEST=test_function_name` — Run the matching tests with prints (a focused run)
 - `make fui` — Fix unused imports only
 - `make cleanderived` — Remove caches/compiled files (useful when linters get confused)
 - `make reinstall` / `make ri` — Clean env and reinstall from scratch
 
 ## Python Version Compatibility
 
-- Supports Python 3.10+ (`requires-python = ">=3.10"`). Never use features introduced after Python 3.10 without a compatibility fallback.
-- Common pitfalls:
-  - `datetime.UTC` was added in Python 3.11. Use `datetime.timezone.utc` instead.
-  - `StrEnum` was added in Python 3.11. Use `enum.StrEnum` with a `try/except` or conditional import for 3.10 support.
-  - `type` statement (PEP 695) was added in Python 3.12. Use `TypeAlias` from `typing` instead.
-  - `ExceptionGroup` / `except*` was added in Python 3.11. Avoid unless using the `exceptiongroup` backport.
+- The tooling supports Python 3.13 and later (`requires-python = ">=3.13"` in `pyproject.toml`), so any feature of Python 3.13 can be used without a compatibility fallback.
 
 ## Variables, Loops and Indexes
 
