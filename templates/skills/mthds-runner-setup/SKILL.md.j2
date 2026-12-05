@@ -145,7 +145,7 @@ Then ask the user to run this in their own terminal (not through {{ harness_name
 pipelex login
 ```
 
-It opens the Pipelex app in their browser, where they sign in or create an account, and the app hands a new key back to the command. On a machine with no browser, `pipelex login --paste` asks instead for a key the user creates in the Pipelex app at [app.pipelex.com](https://app.pipelex.com). Either way the command checks the key with the hosted API, saves it as `PIPELEX_API_KEY` in `~/.pipelex/.env` (in the `.env` of `PIPELEX_HOME` when that variable is set), and never prints it. Never ask for the key in this conversation.
+It opens the Pipelex Studio in their browser, where they sign in or create an account, and the Studio hands a new key back to the command. On a machine with no browser, `pipelex login --paste` asks instead for a key the user creates in the Pipelex Studio at [app.pipelex.com](https://app.pipelex.com). Either way the command checks the key with the hosted API, saves it as `PIPELEX_API_KEY` in `~/.pipelex/.env` (in the `.env` of `PIPELEX_HOME` when that variable is set), and never prints it. Never ask for the key in this conversation.
 
 A user who already exports a Pipelex API key as `PIPELEX_API_KEY` in their shell can skip this step, provided no `.env` file sets another one: pipelex reads `~/.pipelex/.env`, then a `.env` in the current directory, over the shell.
 
