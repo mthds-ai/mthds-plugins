@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **The Pipelex Studio is named in `mthds-runner-setup`**: the skill says that `pipelex login` opens the Pipelex Studio, where the user signs in and creates an API key, where it called it the Pipelex app; the address it gives, `app.pipelex.com`, is unchanged.
+
 ## [v0.18.1] - 2026-12-04
 
 ### Added
