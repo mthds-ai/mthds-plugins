@@ -5,6 +5,7 @@
 ### Changed
 
 - **The Pipelex Studio is named in `mthds-runner-setup`**: the skill says that `pipelex login` opens the Pipelex Studio, where the user signs in and creates an API key, where it called it the Pipelex app; the address it gives, `app.pipelex.com`, is unchanged.
+- **The README sends coding agents to the Pipelex Code plugin**: its first screen names the plugin a coding agent installs from `pipelex-plugins` the Pipelex Code plugin, where it called it the Pipelex plugin, a name that now belongs to the main plugin on the hosted Pipelex MCP.
 
 ## [v0.18.1] - 2026-12-04
 
