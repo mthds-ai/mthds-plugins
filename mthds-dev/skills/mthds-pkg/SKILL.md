@@ -133,7 +133,7 @@ To configure exports:
 Rules:
 
 - The `main_pipe` of each bundle is auto-exported — you do not need to list it unless you want to be explicit
-- The manifest's own `main_pipe`, the pipe the package starts at, must be listed under the domain that defines it, even when a bundle declares the same pipe as its `main_pipe`: a manifest whose `main_pipe` no domain lists is invalid
+- The manifest's own `main_pipe`, the pipe the package starts at, must be listed under the domain that defines it, even when a bundle declares the same pipe as its `main_pipe`: a manifest whose `main_pipe` no domain lists is invalid. Check the listing yourself, since `mthds-agent package validate` does not refuse a manifest that lacks it
 - Concepts are always public and do not need to be listed in exports
 - Each `[exports.<domain>]` section requires a `pipes` key with a list of pipe code strings
 

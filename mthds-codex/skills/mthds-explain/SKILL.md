@@ -95,7 +95,7 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 
 ### Step 1: Read the .mthds File
 
-Read the entire bundle file to understand its structure.
+Read the entire bundle file to understand its structure. When the target is a method's folder, read every `.mthds` file of it, and the nearest `METHODS.toml` at or above it, looking no higher than the root of its git repository.
 
 ### Step 2: Identify Components
 
@@ -103,7 +103,7 @@ List all components found in the bundle:
 - **Domain**: the top-level `domain` key (bundle header, not a `[domain]` section)
 - **Concepts**: all `[concept.*]` blocks — note which are custom vs references to native concepts
 - **Pipes**: all `[pipe.*]` blocks — identify the main pipe and sub-pipes
-- **Main pipe**: the pipe the method starts at, the `main_pipe` of its `METHODS.toml`, whatever its bundles declare, or, with no manifest, the top-level `main_pipe` key of a bundle (bundle header, not a `[bundle]` section)
+- **Main pipe**: for a bundle file named alone, its top-level `main_pipe` key (bundle header, not a `[bundle]` section); for a method's folder, the `main_pipe` of its `METHODS.toml`, in the domain that exports it, whatever its bundles declare, or, with no manifest, the one `main_pipe` its bundles declare. When that gives no single pipe, say so, and ask which pipe to explain the flow from
 
 ### Step 3: Trace Execution Flow
 
@@ -155,7 +155,7 @@ For an interactive flowchart without running the method, use validate with `--gr
 mthds-agent validate bundle <bundle-dir>/ --graph
 ```
 
-This generates `dry_run.html`, a static flowchart of the method structure drawn from the pipe the method starts at, and the command reports its path under `## Graph files`: open the file at that path, wherever your pipelex wrote it (see "Validation Graphs" in the [agent guide](../shared/mthds-agent-guide.md)). A folder that settles no single pipe to start at, because its `METHODS.toml` names no `main_pipe` or, with no manifest, because its bundles declare none or several, draws nothing and says why under `## Graph`: to draw one pipe of it, name the pipe with `--pipe <domain>.<pipe_code>`, which also narrows the validation to that pipe.
+This generates `dry_run.html`, a static flowchart of the method structure drawn from the pipe the method starts at, and the command reports its path under `## Graph files`: open the file at that path, wherever your pipelex wrote it (see "Validation Graphs" in the [agent guide](../shared/mthds-agent-guide.md)). A folder that settles no single pipe to start at, because its `METHODS.toml` names no `main_pipe`, or one that gives no single pipe in the domains exporting it, or, with no manifest, because its bundles declare none or several, draws nothing and says why under `## Graph`: to draw one pipe of it, name the pipe with `--pipe <domain>.<pipe_code>`, which also narrows the validation to that pipe.
 
 For a live execution graph showing actual runtime data, use `/mthds-run`:
 ```bash

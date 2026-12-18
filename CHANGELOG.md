@@ -9,7 +9,7 @@
 
 ### Fixed
 
-- **The skills state which pipe a method starts at in every case**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose `METHODS.toml` names no `main_pipe` settles no pipe to start at, whatever its bundles declare, where they named only a folder with no manifest naming one. `mthds-explain` and the language reference read a bundle's `main_pipe` as the method's entry only when there is no manifest, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports.
+- **The skills state which pipe a method starts at when it has a `METHODS.toml`**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose manifest names no `main_pipe`, or one that gives no single pipe, settles no pipe to start at, whatever its bundles declare. `mthds-explain` reads the manifest of a method's folder before it traces the flow, where it read the bundle's `main_pipe` alone, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports, which `mthds-agent package validate` does not check.
 
 ## [v0.18.1] - 2026-12-04
 
