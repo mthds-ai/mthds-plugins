@@ -9,7 +9,7 @@ The reference for the MTHDS language, with copy-pasteable examples: read it befo
 ```toml
 domain = "snake_case_domain"          # required — namespace for all concepts and pipes
 description = "What this bundle does" # optional
-main_pipe = "main_pipe_code"          # optional but recommended — entry point
+main_pipe = "main_pipe_code"          # optional but recommended — the bundle's entry point; a METHODS.toml's main_pipe decides for the whole method
 
 # system_prompt = """                 # optional — default system prompt for all PipeLLM pipes
 # You are a careful assistant.

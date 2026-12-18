@@ -187,7 +187,7 @@ On the **final successful** validation, re-run with `--graph` to generate a flow
 mthds-agent validate bundle <bundle-directory>/ --graph
 ```
 
-Handed a folder, `--graph` draws the pipe the method starts at as a flowchart, `dry_run.html`, whose path the command reports under `## Graph files`. A folder that settles no single pipe to start at, its bundles declaring several `main_pipe`s or none and no `METHODS.toml` naming one, draws nothing and says why under `## Graph`, the verdict standing as it is.
+Handed a folder, `--graph` draws the pipe the method starts at as a flowchart, `dry_run.html`, whose path the command reports under `## Graph files`. A folder that settles no single pipe to start at, because its `METHODS.toml` names no `main_pipe`, or one that gives no single pipe in the domains exporting it, or, with no manifest, because its bundles declare none or several, draws nothing and says why under `## Graph`, the verdict standing as it is.
 
 ### Step 5: Report Results
 
