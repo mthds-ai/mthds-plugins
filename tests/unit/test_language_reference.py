@@ -102,10 +102,10 @@ class TestLanguageReference:
         example = body[body.index("{% for drawing in drawings %}") :]
         assert example.index("{% if drawing %}") < example.index("{{ drawing.caption }}") < example.index("{% else %}")
 
-    def test_fix_skill_repairs_each_optionality_site(self) -> None:
+    def test_fix_skill_reads_the_repair_of_a_marker_in_the_opening_paragraph(self) -> None:
         fix = FIX_SKILL.read_text(encoding="utf-8")
-        for site in ("sequence_step", "condition", "condition_output", "batch_result", "template", "parallel_branch", "construct_field"):
-            assert re.search(rf"^\| [^|]*`{site}`[^|]* \|", fix, re.MULTILINE), site
+        assert "The paragraph opening the report explains the first one" in fix
+        assert "Never remove a `??`, or force an input with `!`, only to silence an error" in fix
 
     def test_run_skill_reads_both_absence_keys(self) -> None:
         run = RUN_SKILL.read_text(encoding="utf-8")

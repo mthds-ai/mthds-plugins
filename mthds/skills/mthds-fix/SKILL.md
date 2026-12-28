@@ -134,32 +134,11 @@ For error type descriptions, see [Error Handling — Validation Error Types](../
 
 #### Presence Markers
 
-The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) explains `?`, `??`, `!` and lists with gaps, `X?[]`. Never remove a `??` or force an input with `!` only to silence an error: the run would then stop on the failure or the absence the method was written to survive.
+For `method.optional_marker_invalid` and `method.optional_unhandled`, the item under `### Errors` only locates the fault. The paragraph opening the report explains the first one and names the marker, the guard or the output to write: apply it, then validate again to read the next. The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) teaches `?`, `??`, `!`, lists with gaps, `X?[]`, and the guards of a template. Three things the paragraph does not say:
 
-`method.optional_marker_invalid` names the pipe, not the rule its marker breaks. Look in its `inputs` and `output` for:
-
-| Written | Write instead |
-|---------|---------------|
-| `X[]?` or `X![]` | `X[]`, or `X?[]` when items may be missing |
-| `X?[3]` | `X?[]` |
-| `X??[]` | `X?[]`, with `X??` on the output of the pipe the batch runs |
-| `X??` on an input | `X?`, with a guard on the read |
-| `X!` on an output | `X` |
-| `X?[]` on an operator's output | One value, `X??`, and run the pipe in a batch whose list is `X?[]` |
-| `X?[]` on the input of a `PipeExtract` or a `PipeTranscribe` | One item, `X`, and run the pipe in a batch over the list |
-
-When the marker is none of these, the runtime predates it: upgrade it with `/mthds-upgrade`.
-
-`method.optional_unhandled` names the site where the value escapes:
-
-| Site | Fix |
-|------|-----|
-| `sequence_step`, `condition` | Declare the named pipe's output `X?`, or `X?[]` for a list, or end the sequence with a step that handles the absence: one reading the value as `X?`, or the list as `X[]` or `X?[]` |
-| `condition_output` | Declare the condition's output `X?`. When its outcomes give lists, keep `X[]` and replace `"continue"` with a pipe that returns an empty list, since a list is never absent |
-| `batch_result` | Declare the `PipeBatch`'s output `X?[]` |
-| `template` | Guard the read: `@?name` or `{% if name %}`, and for a field of an item of an `X?[]` input, `{% if item %}` inside the loop, or declare the input `X[]` |
-| `parallel_branch` | Make the field not `required`. For a list that may hold failed items, make the output `Composite`, or fill the field after the batch with a `PipeCompose` reading the list as `X[]` |
-| `construct_field` | Make the field not `required`, or drop the input's `?`, the only fix under `list_to_dict_keyed_by`. For a list with gaps, declare the input `X[]` |
+- Never remove a `??`, or force an input with `!`, only to silence an error: the run would then stop on the failure or the absence the method was written to survive.
+- A `PipeExtract` or a `PipeTranscribe` reads one item: for a list, declare its input `X` and run it in a batch.
+- When the reference allows the marker where it stands, the runtime is too old for it: upgrade it with `/mthds-upgrade`.
 
 ### Step 3: Fix TOML Formatting Issues
 

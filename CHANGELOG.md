@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Tolerated failures and lists with gaps**: the MTHDS language reference teaches `X??`, which turns the failure of a pipe into an absence so that the run goes on, and `X?[]`, a list that keeps the place of each missing item with its reason, from MTHDS standards 13.0.0 and 14.0.0: when to write them, what each reader gets, and how a template guards an item. `mthds-fix` and the error handling reference repair `method.optional_marker_invalid`, by the marker written, and `method.optional_unhandled`, by the site the error names.
+- **Tolerated failures and lists with gaps**: the MTHDS language reference teaches `X??`, which turns the failure of a pipe into an absence so that the run goes on, and `X?[]`, a list that keeps the place of each missing item with its reason, from MTHDS standards 13.0.0 and 14.0.0: when to write them, what each reader gets, and how a template guards an item. `mthds-fix` and the error handling reference repair `method.optional_marker_invalid` and a list with gaps under `method.optional_unhandled`.
 
 ### Changed
 
