@@ -134,7 +134,7 @@ For error type descriptions, see [Error Handling — Validation Error Types](../
 
 #### Presence Markers
 
-For `method.optional_marker_invalid` and `method.optional_unhandled`, the item under `### Errors` only locates the fault. The paragraph opening the report explains the first one and names the marker, the guard or the output to write: apply it, then validate again to read the next. The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) teaches `?`, `??`, `!`, lists with gaps, `X?[]`, and the guards of a template. Three things the paragraph does not say:
+For `method.optional_marker_invalid` and `method.optional_unhandled`, the item under `### Errors` only locates the fault. The paragraph opening the report explains the first one and names the marker, the guard or the output to write: apply it, then validate again to read the next. The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) teaches `?`, `??`, `!`, lists with gaps, `X?[]`, and the guards of a template. What the paragraph does not say:
 
 - Never remove a `??`, or force an input with `!`, only to silence an error: the run would then stop on the failure or the absence the method was written to survive.
 - A `PipeExtract` or a `PipeTranscribe` reads one item: for a list, declare its input `X` and run it in a batch.
