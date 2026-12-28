@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Tolerated failures and lists with gaps**: the MTHDS language reference teaches `X??`, which turns the failure of a pipe into an absence so that the run goes on, and `X?[]`, a list that keeps the place of each missing item with its reason, from MTHDS standards 13.0.0 and 14.0.0: when to write them, what each reader gets, and how a template guards an item. `mthds-fix` and the error handling reference repair `method.optional_marker_invalid`, by the marker written, and `method.optional_unhandled`, by the site the error names.
+
 ### Changed
 
 - **The Pipelex Studio is named in `mthds-runner-setup`**: the skill says that `pipelex login` opens the Pipelex Studio, where the user signs in and creates an API key, where it called it the Pipelex app; the address it gives, `app.pipelex.com`, is unchanged.
@@ -9,7 +13,8 @@
 
 ### Fixed
 
-- **The skills state which pipe a method starts at when it has a `METHODS.toml`**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose manifest names no `main_pipe`, or one that gives no single pipe, settles no pipe to start at, whatever its bundles declare. `mthds-explain` reads the manifest of a method's folder before it traces the flow, where it read the bundle's `main_pipe` alone, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports, which `mthds-agent package validate` does not check.
+- **The skills state which pipe a method starts at when it has a `METHODS.toml`**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose manifest names no `main_pipe`, or one that gives no single pipe, settles no pipe to start at, whatever its bundles declare. `mthds-explain` reads the manifest of a method's folder before it traces the flow, where it read the bundle's `main_pipe` alone, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports, which `mthds-agent package validate` checks from `mthds-agent` 0.51.0 on.
+- **Absence documents are read by their current key**: `mthds-run` recognises an absent output by `_absent`, the key MTHDS standard 13.0.0 gives it, as well as by the older `absent`, and reports a failure the method tolerated and each missing item of a list with its reason.
 
 ## [v0.18.1] - 2026-12-04
 

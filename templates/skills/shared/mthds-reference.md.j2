@@ -188,9 +188,70 @@ Applies to `inputs` values and `output`:
 | `ConceptName[]` | Variable-length list. |
 | `ConceptName[N]` | Exactly N items. |
 | `ConceptName?` | Optional single item: it may resolve as a recorded absence. |
+| `ConceptName??` | Optional single output that also [tolerates the pipe's failure](#tolerating-a-failure-x). Outputs only. |
 | `ConceptName!` | Forced single input: the run fails if it is absent. Inputs only. |
+| `ConceptName?[]` | Variable-length list whose items may be missing, each leaving a [gap](#lists-with-gaps-x) in its place. |
 
-Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and a presence marker never combines with a count: `Text[]?` is invalid, since a list that received nothing is empty.
+Examples: `Text`, `Text[]`, `Image[3]`, `legal.Clause[]`, `Text?`. Nesting is forbidden — no `Text[][]` — and `X?[]` is the only marker a list takes: `Text[]?`, `Text?[3]`, `Text![]` and `Text??[]` are invalid, since a list as a whole is never absent, only empty.
+
+### Tolerating a failure: `X??`
+
+A pipe that fails stops the run. Declare its output `X??` and its failure becomes an absence that records the failure, while the run goes on. Whoever reads the value treats it as any absent value: a plain input skips its pipe, an `X?` input runs and guards the read, an `X!` input fails the run. Write `??` on work that can fail for reasons the method cannot prevent and that the result can do without, above all costly work done once per item. Leave it out where a missing value makes the answer wrong, such as a total over invoices.
+
+- **Tolerated:** a model that refuses the content or gives no usable answer, a provider that does not serve, a spent quota, an unreadable file, an error raised by the method's own function. **Never tolerated:** a mistake in the method, a security refusal, the run's cancellation or its time limit.
+- **The nearest pipe declaring `??` tolerates the failure.** On a sequence it covers the sequence as a whole, whose remaining steps do not run.
+- **A list tolerates nothing**, nor does a step asking for several items with `nb_output` or `multiple_output`: one failure loses them all. To keep what succeeded, batch a pipe that gives one value.
+
+### Lists with gaps: `X?[]`
+
+A batch keeps the place of each item whose pipe gave nothing or failed. That place is a **gap**, which holds the reason, and `X?[]` declares a list that may have some:
+
+```toml
+[pipe.make_catalogue]
+type        = "PipeSequence"
+description = "Draw every product, then write the catalogue"
+inputs      = { products = "Product[]" }
+output      = "Text"
+steps = [
+    { pipe = "draw_product", batch_over = "products", batch_as = "product", result = "drawings" },
+    { pipe = "write_catalogue", result = "catalogue" },
+]
+
+[pipe.draw_product]
+type        = "PipeImgGen"
+description = "Draw one product"
+inputs      = { product = "Product" }
+output      = "Image??"
+prompt      = "A line drawing of $product.name"
+
+[pipe.write_catalogue]
+type        = "PipeLLM"
+description = "Write the catalogue around the drawings that could be made"
+inputs      = { drawings = "Image?[]" }
+output      = "Text"
+prompt      = """
+Write the catalogue that goes with these drawings.
+
+{% raw %}{% for drawing in drawings %}
+{% if drawing %}
+Drawing {{ loop.index }}, {{ drawing.caption }}: $drawing
+{% else %}
+Drawing {{ loop.index }} is missing: {{ drawing }}
+{% endif %}
+{% endfor %}{% endraw %}
+"""
+```
+
+- **`??` goes on the pipe the batch runs**, never on the list. `X?[]` may be the output of a `PipeSequence`, a `PipeBatch` or a `PipeCondition`, and an input of these, of a `PipeParallel`, of a `PipeFunc` and of any pipe with a prompt or a template. A `PipeSignature` takes it on both.
+- **Where a list that may hold failed items leaves a sequence, a `PipeBatch` or a condition, that pipe's output must be `X?[]`.** Had `make_catalogue` ended on its first step, its output would be `Image?[]`. A list may hold failed items when it comes from a batch over a pipe declared `X??`, or from a pipe or an input declared `X?[]`. Over a pipe declared `X?`, the batch may declare `X[]`, which holds the items it kept.
+- **An input declared `X[]` reads the items that exist**, and the gaps stay in the list for later steps. Declare it when the pipe has no use for the reasons, and always for a list a construct copies with `from`. A field cannot hold a gap, so a `PipeParallel` branch giving such a list needs a `Composite` output.
+- **Batching over a list with gaps** skips a pipe that reads its item plainly, and its result has a gap in the same place, so the list it gives may hold failed items too.
+- **In a template, guard every read of an item's field:** {% raw %}`{% if drawing %}`, `{% for drawing in drawings if drawing %}` or `drawings | select`. A gap counts as false and prints its reason, and `@drawings` prints the whole list, reasons included. `drawings | length` counts the gaps, `drawings | select | list | length` does not.{% endraw %}
+- **A path past the list**, such as `{ from = "drawings.caption", result = "captions" }`, leaves out the gaps, failures included.
+- **A batch whose every item failed fails.** A spent quota stops it: each item never started is a gap.
+- **A batch over a pipe that gives a list joins the lists**, with no place for an item that failed, so that failure fails the batch. Have the pipe give one structure holding the list, and declare it `X??`.
+
+`??` came with MTHDS standard 13.0.0 and `X?[]` with 14.0.0. An older runtime refuses them even where they are right: upgrade it rather than remove them.
 
 ## 5. Pipe Skeleton
 
@@ -361,7 +422,7 @@ A native concept reached through a concept reference is walked through its own d
 
 The step that reads the bound name is checked against the derived concept and multiplicity exactly as against a pipe's output, and a binding step that ends the sequence is checked against the sequence's `output`.
 
-**Lists map and flatten.** When the path crosses a list, whether the root holds one or a field along the path does, the rest of the path is applied to every item, items holding nothing are dropped, and lists inside lists are flattened into one. The result is always one flat list, `X[]`, possibly empty, and never absent. Over a list of pages, `pages.page_view` gives a list of images, which a later step can batch over:
+**Lists map and flatten.** When the path crosses a list, whether the root holds one or a field along the path does, the rest of the path is applied to every item, items holding nothing, [gaps](#lists-with-gaps-x) included, are dropped, and lists inside lists are flattened into one. The result is always one flat list, `X[]`, possibly empty, and never absent. Over a list of pages, `pages.page_view` gives a list of images, which a later step can batch over:
 
 ```toml
 steps = [
@@ -382,7 +443,7 @@ A binding over a field that may hold nothing produces a maybe-absent value, whic
 - **Statically**, a single result may be absent when its root may be absent, or when its path walks a field that is not `required` and has no `default_value`. Structure fields default to `required = false`, so most single-value bindings may be absent unless the concept marks the field required. A list result is never absent.
 - **At run time**, a path reaching nothing records an absence, never an error, and a binding step whose root is absent is skipped, its single result recorded absent and its list result empty.
 
-From there the usual rules apply: a step reading the bound name through a plain input (`Text`) is skipped when it is absent, a step reading it through an optional input (`Text?`) runs and guards the read, and a sequence whose output can be absent must declare its output `?`, or validation refuses it as `optional_not_handled`. So the step reading a maybe-absent binding accepts an absent value, or the author handles the absence:
+From there the usual rules apply: a step reading the bound name through a plain input (`Text`) is skipped when it is absent, a step reading it through an optional input (`Text?`) runs and guards the read, and a sequence whose output can be absent must declare its output `?` or `??`, or validation refuses it as `optional_not_handled`. So the step reading a maybe-absent binding accepts an absent value, or the author handles the absence:
 
 ```toml
 [concept.Delivery]
@@ -415,7 +476,7 @@ Write a one-paragraph briefing for a courier delivering to $address.
 """
 ```
 
-`note` is not required, so `courier_note` may be absent: for a delivery with no note, the binding records an absence. `write_briefing` declares the input optional and guards the read with `@?`, so it runs either way. Had it declared `courier_note = "Text"`, it would be skipped when the note is missing, and the sequence, whose output it produces, would have to declare its output `Text?`. `address` is required, so its binding is never absent. When the data always carries a field, mark it `required = true` in the concept rather than handle an absence that cannot happen.
+`note` is not required, so `courier_note` may be absent: for a delivery with no note, the binding records an absence. `write_briefing` declares the input optional and guards the read with `@?`, so it runs either way. Had it declared `courier_note = "Text"`, it would be skipped when the note is missing, and the sequence, whose output it produces, would have to declare its output `Text?` or `Text??`. `address` is required, so its binding is never absent. When the data always carries a field, mark it `required = true` in the concept rather than handle an absence that cannot happen.
 
 #### Dotted `batch_over`
 
@@ -480,7 +541,7 @@ input_item_name  = "document"
 - `input_list_name` is a plain input name, a key of `inputs`, never a path into a field: a dotted name such as `catalog.pages` is refused as `invalid_input_name`. To map a pipe over a list held in a field, declare the list itself as the batch's input (`pages = "CatalogPage[]"`, with `input_list_name = "pages"`) and have the calling sequence bind the field to that name (`{ from = "catalog.pages", result = "pages" }`), or run the branch pipe in a sequence step whose [dotted `batch_over`](#dotted-batch_over) binds the list and batches over it.
 - For non-batched inputs (passed through to the branch), use singular types (e.g. `context = "Context"`, NOT `"Context[]"`): the branch pipe receives one item at a time, and declares singular inputs.
 
-Items run in parallel, and the output list keeps the input order.
+Items run in parallel, and the output list keeps the input order, with a [gap](#lists-with-gaps-x) for each missing item when the output is declared `X?[]`.
 
 ### PipeParallel — run branches concurrently
 
@@ -522,7 +583,7 @@ large  = "process_large"
 
 `default_outcome`, like each value of `outcomes`, accepts a pipe reference OR the special values `"fail"` (abort) or `"continue"` (pass-through, no sub-pipe).
 
-**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` (`output = "Text?"`). Validation rejects it otherwise.
+**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` or `??` (`output = "Text?"`). Validation rejects it otherwise.
 
 > **Always set `default_outcome`**, even when outcomes appear exhaustive (e.g. yes/no). Validation rejects pipes without one.
 
@@ -886,7 +947,7 @@ A reference to another domain resolves only when the file that defines it is loa
 - ❌ A binding step carrying `pipe`, `nb_output`, `multiple_output`, `batch_over` or `batch_as`, or lacking `result` — it carries `from` and `result` only.
 - ❌ A binding step, or a dotted `batch_over`, in a `PipeParallel`'s `branches` — only a sequence's steps bind, so bind before the parallel.
 - ❌ A `result`, `batch_as`, `batch_over` or `input_item_name` starting with `_bound_` — the prefix is reserved.
-- ❌ Binding a field that is not `required` and reading it as if always present at the end of the sequence — the result may be absent, so read it through an optional input with a guard, declare the sequence's output `?`, or mark the field `required` when the data always carries it.
+- ❌ Binding a field that is not `required` and reading it as if always present at the end of the sequence — the result may be absent, so read it through an optional input with a guard, declare the sequence's output `?` or `??`, or mark the field `required` when the data always carries it.
 - ❌ Adjectives or circumstances in concept names (`LongArticle`, `CounterArgument`).
 - ❌ Plural concept names (`Invoices` — use `Invoice` plus multiplicity).
 - ❌ An optional field written as a bare string — the shorthand is always a required text field.
@@ -897,7 +958,9 @@ A reference to another domain resolves only when the file that defines it is loa
 - ❌ A list input or output on `PipeTranscribe` or `PipeSpeechGen` (`Audio[]`, `Transcript[]`) — each takes one and gives one; map it over a list with a `PipeBatch`.
 - ❌ Leaving `model` out of a `PipeTranscribe` or a `PipeSpeechGen` — name it, as the [model section](#model-references) says.
 - ❌ Omitting `default_outcome` on `PipeCondition` because outcomes "look exhaustive" — still required.
-- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?`.
+- ❌ A `PipeCondition` that can reach `"continue"` with an output lacking `?` or `??`.
+- ❌ `??` on an input or a list (`Image??[]`): write it on the output of the pipe the batch runs, and declare the list `Image?[]`.
+- ❌ Reading a field of an item of an `X?[]` input without a guard on the item.
 - ❌ `PipeParallel` output that is not `Composite` or a structured concept matching branch `result` names.
 - ❌ A `combined_output` field on `PipeParallel` — there is none; the declared `output` is the combination.
 - ❌ A `category` field on a `PipeCompose` — it belongs in the `template` table.

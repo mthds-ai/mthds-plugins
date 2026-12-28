@@ -131,9 +131,39 @@ Match each validation error to its row below to determine the fix. From pipelex 
 | `method.name_conflict` | `batch_item_name_collision` | Rename `input_item_name` (or `batch_as`) to a distinct singular form of the list name. Also update the branch pipe's `inputs` to use the new item name. |
 | `method.binding_step_invalid` | `binding_step_invalid` | Give the binding step `from` and a plain `result` only, or move a binding out of a `PipeParallel`'s `branches` into a sequence step before it |
 | `method.field_path_unresolved` | `binding_path_unresolved` | Fix the path's segment the message names, using the fields it lists |
-| `method.optional_unhandled` | `optional_not_handled`, `optional_output_required`, `optional_input_unguarded`, `optional_branch_required_field` | Read the maybe-absent value through an optional input with a guard, or declare the sequence's output `?` |
+| `method.optional_marker_invalid` | `optional_marker_invalid` | Move or change the presence marker (see [Presence Markers](#presence-markers)) |
+| `method.optional_unhandled` | `optional_not_handled`, `optional_output_required`, `optional_input_unguarded`, `optional_branch_required_field` | Read the maybe-absent value through an optional input with a guard, or declare the output that gives it `?`, or `X?[]` for a list (see [Presence Markers](#presence-markers)) |
 
 For error type descriptions, see [Error Handling — Validation Error Types](../shared/error-handling.md#validation-error-types).
+
+#### Presence Markers
+
+The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) explains `?`, `??`, `!` and lists with gaps, `X?[]`. Never remove a `??` or force an input with `!` only to silence an error: the run would then stop on the failure or the absence the method was written to survive.
+
+`method.optional_marker_invalid` names the pipe, not the rule its marker breaks. Look in its `inputs` and `output` for:
+
+| Written | Write instead |
+|---------|---------------|
+| `X[]?` or `X![]` | `X[]`, or `X?[]` when items may be missing |
+| `X?[3]` | `X?[]` |
+| `X??[]` | `X?[]`, with `X??` on the output of the pipe the batch runs |
+| `X??` on an input | `X?`, with a guard on the read |
+| `X!` on an output | `X` |
+| `X?[]` on an operator's output | One value, `X??`, and run the pipe in a batch whose list is `X?[]` |
+| `X?[]` on the input of a `PipeExtract` or a `PipeTranscribe` | One item, `X`, and run the pipe in a batch over the list |
+
+When the marker is none of these, the runtime predates it: upgrade it with `/mthds-upgrade`.
+
+`method.optional_unhandled` names the site where the value escapes:
+
+| Site | Fix |
+|------|-----|
+| `sequence_step`, `condition` | Declare the named pipe's output `X?`, or `X?[]` for a list, or end the sequence with a step that handles the absence: one reading the value as `X?`, or the list as `X[]` or `X?[]` |
+| `condition_output` | Declare the condition's output `X?` |
+| `batch_result` | Declare the `PipeBatch`'s output `X?[]` |
+| `template` | Guard the read: `@?name` or `{% if name %}`, and for a field of an item of an `X?[]` input, `{% if item %}` inside the loop, or declare the input `X[]` |
+| `parallel_branch` | Make the field not `required`. For a list that may hold failed items, make the output `Composite`, or fill the field after the batch with a `PipeCompose` reading the list as `X[]` |
+| `construct_field` | Make the field not `required`, or drop the input's `?`. For a list with gaps, declare the input `X[]` |
 
 ### Step 3: Fix TOML Formatting Issues
 
