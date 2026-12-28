@@ -159,11 +159,11 @@ When the marker is none of these, the runtime predates it: upgrade it with `/mth
 | Site | Fix |
 |------|-----|
 | `sequence_step`, `condition` | Declare the named pipe's output `X?`, or `X?[]` for a list, or end the sequence with a step that handles the absence: one reading the value as `X?`, or the list as `X[]` or `X?[]` |
-| `condition_output` | Declare the condition's output `X?` |
+| `condition_output` | Declare the condition's output `X?`. When its outcomes give lists, keep `X[]` and replace `"continue"` with a pipe that returns an empty list, since a list is never absent |
 | `batch_result` | Declare the `PipeBatch`'s output `X?[]` |
 | `template` | Guard the read: `@?name` or `{% if name %}`, and for a field of an item of an `X?[]` input, `{% if item %}` inside the loop, or declare the input `X[]` |
 | `parallel_branch` | Make the field not `required`. For a list that may hold failed items, make the output `Composite`, or fill the field after the batch with a `PipeCompose` reading the list as `X[]` |
-| `construct_field` | Make the field not `required`, or drop the input's `?`. For a list with gaps, declare the input `X[]` |
+| `construct_field` | Make the field not `required`, or drop the input's `?`, the only fix under `list_to_dict_keyed_by`. For a list with gaps, declare the input `X[]` |
 
 ### Step 3: Fix TOML Formatting Issues
 

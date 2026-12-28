@@ -245,11 +245,11 @@ Drawing {{ loop.index }} is missing: {{ drawing }}
 - **`??` goes on the pipe the batch runs**, never on the list. `X?[]` may be the output of a `PipeSequence`, a `PipeBatch` or a `PipeCondition`, and an input of these, of a `PipeParallel`, of a `PipeFunc` and of any pipe with a prompt or a template. A `PipeSignature` takes it on both.
 - **Where a list that may hold failed items leaves a sequence, a `PipeBatch` or a condition, that pipe's output must be `X?[]`.** Had `make_catalogue` ended on its first step, its output would be `Image?[]`. A list may hold failed items when it comes from a batch over a pipe declared `X??`, or from a pipe or an input declared `X?[]`. Over a pipe declared `X?`, the batch may declare `X[]`, which holds the items it kept.
 - **An input declared `X[]` reads the items that exist**, and the gaps stay in the list for later steps. Declare it when the pipe has no use for the reasons, and always for a list a construct copies with `from`. A field cannot hold a gap, so a `PipeParallel` branch giving such a list needs a `Composite` output.
-- **Batching over a list with gaps** skips a pipe that reads its item plainly, and its result has a gap in the same place, so the list it gives may hold failed items too.
+- **Batching over a list with gaps** skips a pipe that reads its item plainly. When that pipe gives one value, the result has a gap in the same place, so it may hold failed items too.
 - **In a template, guard every read of an item's field:** {% raw %}`{% if drawing %}`, `{% for drawing in drawings if drawing %}` or `drawings | select`. A gap counts as false and prints its reason, and `@drawings` prints the whole list, reasons included. `drawings | length` counts the gaps, `drawings | select | list | length` does not.{% endraw %}
 - **A path past the list**, such as `{ from = "drawings.caption", result = "captions" }`, leaves out the gaps, failures included.
 - **A batch whose every item failed fails.** A spent quota stops it: each item never started is a gap.
-- **A batch over a pipe that gives a list joins the lists**, with no place for an item that failed, so that failure fails the batch. Have the pipe give one structure holding the list, and declare it `X??`.
+- **A batch over a pipe that gives a list joins the lists**, with no place per item: a skipped run adds nothing, and one that fails fails the batch. Have the pipe give one structure holding the list, and declare it `X??`.
 
 `??` came with MTHDS standard 13.0.0 and `X?[]` with 14.0.0. An older runtime refuses them even where they are right: upgrade it rather than remove them.
 
@@ -541,7 +541,7 @@ input_item_name  = "document"
 - `input_list_name` is a plain input name, a key of `inputs`, never a path into a field: a dotted name such as `catalog.pages` is refused as `invalid_input_name`. To map a pipe over a list held in a field, declare the list itself as the batch's input (`pages = "CatalogPage[]"`, with `input_list_name = "pages"`) and have the calling sequence bind the field to that name (`{ from = "catalog.pages", result = "pages" }`), or run the branch pipe in a sequence step whose [dotted `batch_over`](#dotted-batch_over) binds the list and batches over it.
 - For non-batched inputs (passed through to the branch), use singular types (e.g. `context = "Context"`, NOT `"Context[]"`): the branch pipe receives one item at a time, and declares singular inputs.
 
-Items run in parallel, and the output list keeps the input order, with a [gap](#lists-with-gaps-x) for each missing item when the output is declared `X?[]`.
+Items run in parallel, and the output list keeps the input order, with a [gap](#lists-with-gaps-x) for each missing item when the output is declared `X?[]` and the branch pipe gives one value.
 
 ### PipeParallel — run branches concurrently
 
@@ -583,7 +583,7 @@ large  = "process_large"
 
 `default_outcome`, like each value of `outcomes`, accepts a pipe reference OR the special values `"fail"` (abort) or `"continue"` (pass-through, no sub-pipe).
 
-**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` or `??` (`output = "Text?"`). Validation rejects it otherwise.
+**`"continue"` leaves the output absent**, so a condition that can reach it, as its `default_outcome` or as an outcome, MUST declare its output optional with `?` or `??` (`output = "Text?"`). A list is never absent, so a condition giving `X[]` routes the no-op case to a pipe that returns an empty list instead. Validation rejects it otherwise.
 
 > **Always set `default_outcome`**, even when outcomes appear exhaustive (e.g. yes/no). Validation rejects pipes without one.
 

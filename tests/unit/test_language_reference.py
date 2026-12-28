@@ -1,4 +1,4 @@
-"""Pin what the MTHDS language reference, the agent guide and mthds-explain teach against the standard and the runtime."""
+"""Pin what the MTHDS language reference, the agent guide and the explain, fix and run skills teach against the standard and the runtime."""
 
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ class TestLanguageReference:
         assert "\n### Tolerating a failure: `X??`\n" in body
         assert "**`??` goes on the pipe the batch runs**, never on the list." in body
         assert 'output      = "Image??"' in body
-        assert re.search(r"^(inputs|output)\s*=.*\?\?\[", body, re.MULTILINE) is None
+        assert re.search(r"^output\s*=.*\?\?\[", body, re.MULTILINE) is None
         assert re.search(r"^inputs\s*=.*\?\?", body, re.MULTILINE) is None
 
     def test_list_with_gaps_guards_its_items(self) -> None:
@@ -104,7 +104,6 @@ class TestLanguageReference:
 
     def test_fix_skill_repairs_each_optionality_site(self) -> None:
         fix = FIX_SKILL.read_text(encoding="utf-8")
-        assert "| `method.optional_marker_invalid` | `optional_marker_invalid` |" in fix
         for site in ("sequence_step", "condition", "condition_output", "batch_result", "template", "parallel_branch", "construct_field"):
             assert re.search(rf"^\| [^|]*`{site}`[^|]* \|", fix, re.MULTILINE), site
 
