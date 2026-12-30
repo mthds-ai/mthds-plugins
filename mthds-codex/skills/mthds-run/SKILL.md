@@ -295,7 +295,7 @@ main_stuff is always the primary output for a completed run:
 
 - The why is its `reason` or, when its `kind` is `skipped`, the `reason` at the end of its `upstream` chain. The kind `failed` is a failure the method tolerated: the run completed, and `problem` says what failed.
 - In a list, each missing item is such a document in its place. Say which items are missing.
-- A result stored before MTHDS standard 13.0.0, or an older runtime, marks it `"absent": true`.
+- A result stored before MTHDS standard 13.0.0, or an older runtime, marks it `"absent": true`, beside the same `kind` and `reason`. An `absent` field without them is an ordinary field of the value.
 
 **For dry runs**: Show the same output but clearly label it as mock/simulated data.
 
