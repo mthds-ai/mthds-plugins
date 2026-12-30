@@ -215,7 +215,12 @@ main_stuff is always the primary output for a completed run:
 
 - Show `main_stuff.markdown` directly — this is the human-readable rendering. Display it as-is so the user sees the full output. On a hosted run it is empty: show `main_stuff.json` instead.
 - For structured concepts with fields, also show `main_stuff.json` formatted for readability.
-- If `main_stuff` is an absence document (`absent: true`), show the absence reason and provenance instead of treating it as missing output.
+
+**In both modes**, an object marked `"_absent": true` is an absence document: a value the method declares may be missing. Say that it is absent and why, rather than report a missing output or a failed run.
+
+- The why is its `reason` or, when its `kind` is `skipped`, the `reason` at the end of its `upstream` chain. The kind `failed` is a failure the method tolerated: the run completed, and `problem` says what failed.
+- In a list, each missing item is such a document in its place. Say which items are missing.
+- A result stored before MTHDS standard 13.0.0, or an older runtime, marks it `"absent": true`, beside the same `kind` and `reason`. An `absent` field without them is an ordinary field of the value.
 
 **For dry runs**: Show the same output but clearly label it as mock/simulated data.
 

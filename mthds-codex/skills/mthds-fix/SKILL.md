@@ -131,9 +131,18 @@ Match each validation error to its row below to determine the fix. From pipelex 
 | `method.name_conflict` | `batch_item_name_collision` | Rename `input_item_name` (or `batch_as`) to a distinct singular form of the list name. Also update the branch pipe's `inputs` to use the new item name. |
 | `method.binding_step_invalid` | `binding_step_invalid` | Give the binding step `from` and a plain `result` only, or move a binding out of a `PipeParallel`'s `branches` into a sequence step before it |
 | `method.field_path_unresolved` | `binding_path_unresolved` | Fix the path's segment the message names, using the fields it lists |
-| `method.optional_unhandled` | `optional_not_handled`, `optional_output_required`, `optional_input_unguarded`, `optional_branch_required_field` | Read the maybe-absent value through an optional input with a guard, or declare the sequence's output `?` |
+| `method.optional_marker_invalid` | `optional_marker_invalid` | Move or change the presence marker (see [Presence Markers](#presence-markers)) |
+| `method.optional_unhandled` | `optional_not_handled`, `optional_output_required`, `optional_input_unguarded`, `optional_branch_required_field` | Read the maybe-absent value through an optional input with a guard, or declare the output that gives it `?`, or `X?[]` for a list (see [Presence Markers](#presence-markers)) |
 
 For error type descriptions, see [Error Handling — Validation Error Types](../shared/error-handling.md#validation-error-types).
+
+#### Presence Markers
+
+For `method.optional_marker_invalid` and `method.optional_unhandled`, the item under `### Errors` only locates the fault. The paragraph opening the report explains the first one and names the marker, the guard or the output to write: apply it, then validate again to read the next. The [language reference](../shared/mthds-reference.md#4-multiplicity-and-presence) teaches `?`, `??`, `!`, lists with gaps, `X?[]`, and the guards of a template. What the paragraph does not say:
+
+- Never remove a `??`, or force an input with `!`, only to silence an error: the run would then stop on the failure or the absence the method was written to survive.
+- A `PipeExtract` or a `PipeTranscribe` reads one item: for a list, declare its input `X` and run it in a batch.
+- When the reference allows the marker where it stands, the runtime is too old for it: upgrade it with `/mthds-upgrade`.
 
 ### Step 3: Fix TOML Formatting Issues
 
@@ -191,7 +200,7 @@ On the **final successful** validation, re-run with `--graph` to generate a flow
 mthds-agent validate bundle <bundle-directory>/ --graph
 ```
 
-Handed a folder, `--graph` draws the pipe the method starts at as a flowchart, `dry_run.html`, whose path the command reports under `## Graph files`. A folder that settles no single pipe to start at, its bundles declaring several `main_pipe`s or none and no `METHODS.toml` naming one, draws nothing and says why under `## Graph`, the verdict standing as it is.
+Handed a folder, `--graph` draws the pipe the method starts at as a flowchart, `dry_run.html`, whose path the command reports under `## Graph files`. A folder that settles no single pipe to start at, because its `METHODS.toml` names no `main_pipe`, or one that gives no single pipe in the domains exporting it, or, with no manifest, because its bundles declare none or several, draws nothing and says why under `## Graph`, the verdict standing as it is.
 
 ### Step 5: Report Results
 

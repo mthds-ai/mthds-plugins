@@ -4,7 +4,7 @@ The MTHDS plugin for Claude Code and Codex, which builds and runs AI methods wit
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/mthds-ai/mthds-plugins/blob/main/LICENSE)
 
-**For the easiest way to build and run methods from your coding agent, install [the Pipelex plugin](https://github.com/Pipelex/pipelex-plugins) instead.** It runs on the Pipelex hosted platform, which brings more features and a simpler setup: no runtime to install and no provider keys to manage.
+**For the easiest way to build and run methods from your coding agent, install [the Pipelex Code plugin](https://github.com/Pipelex/pipelex-plugins) instead.** It runs on the Pipelex hosted platform, which brings more features and a simpler setup: no runtime to install and no provider keys to manage.
 
 ## What this repository is
 
