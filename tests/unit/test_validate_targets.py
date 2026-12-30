@@ -94,6 +94,7 @@ class TestValidateTargets:
             ("method.identifier_invalid", "invalid_pipe_code_syntax"),
             ("method.name_conflict", "batch_item_name_collision"),
             ("method.field_path_unresolved", "binding_path_unresolved"),
+            ("method.optional_marker_invalid", "optional_marker_invalid"),
         ]:
             assert f"| `{code}` | `{older_type}` |" in body
         assert "| `method.cycle` | none:" in body

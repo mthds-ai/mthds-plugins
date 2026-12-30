@@ -1,4 +1,4 @@
-"""Pin what the MTHDS language reference, the agent guide and mthds-explain teach against the standard and the runtime."""
+"""Pin what the MTHDS language reference, the agent guide and the explain, fix and run skills teach against the standard and the runtime."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ SHARED_DIR = REPO_ROOT / "templates" / "skills" / "shared"
 LANGUAGE_REFERENCE = SHARED_DIR / "mthds-reference.md.j2"
 AGENT_GUIDE = SHARED_DIR / "mthds-agent-guide.md.j2"
 EXPLAIN_SKILL = REPO_ROOT / "templates" / "skills" / "mthds-explain" / "SKILL.md.j2"
+FIX_SKILL = REPO_ROOT / "templates" / "skills" / "mthds-fix" / "SKILL.md.j2"
+RUN_SKILL = REPO_ROOT / "templates" / "skills" / "mthds-run" / "SKILL.md.j2"
 
 
 class TestLanguageReference:
@@ -83,6 +85,32 @@ class TestLanguageReference:
         assert "| Conditional block, for an optional input (put on its own line). |" in body
         assert re.search(r"^@\?courier_note$", body, re.MULTILINE) is not None
         assert re.search(r"\S[ \t]+@\?courier_note", body) is None
+
+    def test_tolerance_is_written_on_the_batched_pipe(self) -> None:
+        body = self.reference
+        assert "| `ConceptName??` | Optional single output that also [tolerates the pipe's failure](#tolerating-a-failure-x). Outputs only. |" in body
+        assert "\n### Tolerating a failure: `X??`\n" in body
+        assert "**`??` goes on the pipe the batch runs**, never on the list." in body
+        assert 'output      = "Image??"' in body
+        assert re.search(r"^output\s*=.*\?\?\[", body, re.MULTILINE) is None
+        assert re.search(r"^inputs\s*=.*\?\?", body, re.MULTILINE) is None
+
+    def test_list_with_gaps_guards_its_items(self) -> None:
+        body = self.reference
+        assert "\n### Lists with gaps: `X?[]`\n" in body
+        assert 'inputs      = { drawings = "Image?[]" }' in body
+        example = body[body.index("{% for drawing in drawings %}") :]
+        assert example.index("{% if drawing %}") < example.index("{{ drawing.caption }}") < example.index("{% else %}")
+
+    def test_fix_skill_reads_the_repair_of_a_marker_in_the_opening_paragraph(self) -> None:
+        fix = FIX_SKILL.read_text(encoding="utf-8")
+        assert "The paragraph opening the report explains the first one" in fix
+        assert "Never remove a `??`, or force an input with `!`, only to silence an error" in fix
+
+    def test_run_skill_reads_both_absence_keys(self) -> None:
+        run = RUN_SKILL.read_text(encoding="utf-8")
+        assert '`"_absent": true`' in run
+        assert '`"absent": true`' in run
 
     def test_explain_reads_a_pipe_batch_by_its_own_fields(self) -> None:
         explain = EXPLAIN_SKILL.read_text(encoding="utf-8")
