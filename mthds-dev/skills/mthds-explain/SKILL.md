@@ -91,7 +91,7 @@ Until the environment check passes, write no `.mthds` file and do no other work:
 
 ### Step 1: Read the .mthds File
 
-Read the entire bundle file to understand its structure. When the target is a method's folder, look for the nearest `METHODS.toml` at or above it, no higher than the root of its git repository. Read that manifest and every `.mthds` file under its directory, or, with no manifest, every `.mthds` file of the folder.
+Read the entire bundle file to understand its structure. When the target is a method's folder, look for the nearest `METHODS.toml` at or above it, no higher than the root of its git repository. Read that manifest and every `.mthds` file of its method tree, or, with no manifest, of the folder's own. The tree leaves out hidden and gitignored files, and a package nested below with a `METHODS.toml` of its own (see "A Method's Folder as the Target" in the [agent guide](../shared/mthds-agent-guide.md)).
 
 ### Step 2: Identify Components
 

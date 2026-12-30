@@ -13,7 +13,7 @@
 
 ### Fixed
 
-- **The skills state which pipe a method starts at when it has a `METHODS.toml`**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose manifest names no `main_pipe`, or one that gives no single pipe, settles no pipe to start at, whatever its bundles declare. `mthds-explain` reads the manifest of a method's folder and every bundle under it before it traces the flow, where it read the bundle's `main_pipe` alone, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports, which `mthds-agent package validate` checks from `mthds-agent` 0.51.0 on.
+- **The skills state which pipe a method starts at when it has a `METHODS.toml`**: `mthds-check`, `mthds-explain` and `mthds-fix` say that a folder whose manifest names no `main_pipe`, or one that gives no single pipe, settles no pipe to start at, whatever its bundles declare. `mthds-explain` reads the manifest of a method's folder and every bundle of its tree before it traces the flow, where it read the bundle's `main_pipe` alone, and `mthds-pkg` says that the manifest's own `main_pipe` must be listed in its exports, which `mthds-agent package validate` checks from `mthds-agent` 0.51.0 on.
 - **Absence documents are read by their current key**: `mthds-run` recognises an absent output by `_absent`, the key MTHDS standard 13.0.0 gives it, as well as by the older `absent`, and reports a failure the method tolerated and each missing item of a list with its reason.
 
 ## [v0.18.1] - 2026-12-04
